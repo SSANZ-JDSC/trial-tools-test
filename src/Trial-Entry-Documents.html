@@ -106,6 +106,12 @@ input[type=color] { width: 48px; height: 36px; padding: 2px; border: 1px solid v
 .copies-n input { max-width: 110px; }
 .copies-n input { width: 100%; }
 .copies-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
+.drawbox { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.drawbox a { font-size: 14px; font-weight: 700; color: var(--accent); }
+.drawbox p { flex: 1 1 100%; margin: 0; font-size: 14px; }
+.drawbox p.ok { color: var(--accent); }
+.drawbox p.stop { color: var(--warn); }
+.drawbox p.busy { color: var(--muted); }
 .copy-list { display: grid; gap: 8px; }
 .copy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; }
 .copy.choosing { grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr) auto; }
@@ -438,7 +444,7 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
       <li><b>Time stewards and Judges:</b> one sheet per search, up to 8 per class. Choose each search's element from the list, or choose <b>Other</b> and type it. An element used twice in a class is numbered for you (Exterior 1, Exterior 2). The searches are filled in for you the first time: Novice, Intermediate and Advanced get one per element (four), and Excellent gets five, with the fifth left for you to choose. You can change any of them. The judge's name prints on the right of the element line; leave it blank to write it in. Every search needs an element before the sheets download. Time stewards, Judges and the judging sheets share the same searches, so you only fill them in once.</li>
       <li><b>Judging sheets:</b> one sheet per dog for each search, with the date, host, judge, element, search time and the dog's running-order number filled in. They use the same searches (copies), elements and judges as the Time stewards and Judges sheets. <b>Standard searches</b> puts the usual searches for the class back in one click. Search times come from the regulations; where the judge sets the time on the day, the range is printed. If you type an element under Other, a usual one (e.g. “Interior 2”) gets the regulation time for the class; anything else asks you for its time in minutes.</li>
       <li><b>Spare judging sheets:</b> choose 0–9 for each class, a few for a small class and more for a big one. The judging sheets won't download until every class has a number.</li>
-      <li><b>Excellent hides:</b> choose the number of hides for each search. There are 12 in total over the five searches; if the numbers chosen don't add up to 12, a warning on the class asks you to double-check them. The judging sheets won't download until they match the numbers drawn for the trial (3, 3, 3, 2 and 1).</li>
+      <li><b>Excellent hides:</b> the hides are drawn before the trial with <a href="https://tonka-ssanz.github.io/hide-draw/" target="_blank" rel="noopener">SSANZ Hide Draw</a>. Type the class's Trial #, set up the five searches, then choose <b>Get hides from SSANZ Hide Draw</b> and the hides are filled in from the draw (only the Trial # is sent to look it up). Each element gets its own number, and the search left over is the 5th search; if you have two searches of one element, check the right one got the 5th search's hides. You can also choose the hides yourself. There are 12 in total over the five searches; if they don't add up to 12, a warning on the class asks you to double-check them. The judging sheets won't download until they match the numbers drawn (3, 3, 3, 2 and 1).</li>
       <li><b>Coloured paper for each element:</b> the usual colours are filled in (Containers yellow, Interior pink, Exterior blue, Vehicle green); change any of them once and they're saved with your trial. Then use the buttons under the download, one per element: load that colour of paper, print, and move on to the next. The Download button still gives every element in one file.</li>
       <li><b>Certificates:</b> one for every dog entered in each ticked class, in alphabetical order of handler. Withdrawn dogs are already off the trial tabs, so they don't get one. The handler, dog, date (e.g. 2 November 2026) and host club are printed in a handwriting-style font onto the pre-printed SSANZ A5 card; points, times, title YES / NO and signatures are written on the day. A dog in NWAdv1 and NWAdv2 gets two.</li>
       <li><b>Printing certificates:</b> first print the <b>test page</b> on plain paper cut to A5 (an A4 sheet cut in half), the same way you'll print the cards: paper size A5, landscape, actual size (100%, not “Fit to page”). Before printing, pencil a small X in one corner of the side facing up, so you know which way round to load the cards. Lay the test on a card and hold both up to a window: the grey lines should sit on the card's lines. If not, measure the gap and use <b>Move right / Move down</b>. Card usually goes in the manual (bypass) tray. If your printer can't take card, the certificates can still be handwritten.</li>
@@ -596,6 +602,12 @@ const ORGANISATIONS = [
   ["Tauranga Nosework Team", "TNT2401"],
 ];
 const ORG_PAGE = "https://www.scentsports.nz/organisations.php", EVENTS_PAGE = "https://www.scentsports.nz/eventspage.php";
+/* SSANZ Hide Draw: the separate tool where organisations draw the Excellent hides (Nosework regs 6(b)) and where
+   every draw is kept. page = the tool; script = its Google web app, which answers "lookup" by Trial #. */
+const HIDE_DRAW = {
+  page: "https://tonka-ssanz.github.io/hide-draw/",
+  script: "https://script.google.com/macros/s/AKfycbxErBYx6VWU5PzTY1vHzQGQAGfyOhvP4izmK8gY32jot10RfK6y-XB2AafeIFJ-tVvk/exec",
+};
 /* Org Ref ID = the organisation's letters (may include digits, e.g. K9SS) then 4 digits.
    Trial # = the same letters then 5 digits (Dogs First DF2302 → DF10261). */
 const ORG_ID_RE = /^[A-Za-z][A-Za-z0-9]*\d{4}$/;
@@ -3336,7 +3348,66 @@ function copiesBlock(tab, id, doc) {
       el("label", { class: "field copies-n", for: id + "n" }, el("span", { text: single ? `Searches (up to ${maxN}, one element each)` : "Copies" }), count),
       spares, std),
     rows.length ? el("div", { class: "copy-list" }, rows) : null,
+    isPdf(doc) ? drawBox(tab, copies) : null,
     isPdf(doc) ? hidesWarning(tab, copies) : null);
+}
+
+/* Excellent: fill in the hides from the draw kept by SSANZ Hide Draw, found by the class's Trial #.
+   The draw gives hides for Containers, Interior, Exterior, Vehicle and the 5th search (the organisation's
+   extra search). Each of the four goes to the first search with that element; the search left over is
+   the 5th. Nothing else on the page is sent: only the Trial #. */
+const drawNotes = new Map();   // tab name → { kind: "ok" | "stop" | "busy", text }
+const hideDrawLink = trialNo => HIDE_DRAW.page + (cleanCode(trialNo) ? "?trial=" + encodeURIComponent(cleanCode(trialNo)) : "");
+function drawBox(tab, copies) {
+  const sc = scoreClass(tab.cls);
+  if (!sc || sc.sheet.hides !== "operator" || !HIDE_DRAW.script) return null;
+  const note = drawNotes.get(tab.name);
+  return el("div", { class: "drawbox" },
+    el("button", { class: "small", type: "button", disabled: !!(note && note.kind === "busy"),
+      title: "Look up this class's Trial # in SSANZ Hide Draw and fill in the hides", onclick: () => hidesFromDraw(tab, copies) }, "Get hides from SSANZ Hide Draw"),
+    el("a", { href: hideDrawLink(tab.trialNo), target: "_blank", rel: "noopener" }, "Open SSANZ Hide Draw"),
+    note ? el("p", { class: note.kind, role: "status", text: note.text }) : null);
+}
+/* copies: the class's searches. searches: the draw's [{ name, hides }]. → { hides: [per copy], fifth } or { problem } */
+function matchDraw(copies, searches) {
+  const want = Object.fromEntries((searches || []).map(s => [s.name, Number(s.hides)]));
+  const four = ["Containers", "Interior", "Exterior", "Vehicle"];
+  if (four.concat("5th search").some(n => !(want[n] >= 0))) return { problem: "The draw couldn't be read. Choose the hides yourself from the printed draw." };
+  if (copies.length !== 5) return { problem: `This class has ${copies.length} ${copies.length === 1 ? "search" : "searches"}; Excellent has 5. Set them up first (Standard searches does this), then try again.` };
+  const hides = copies.map(() => null), used = new Set();
+  four.forEach(name => {
+    const k = copies.findIndex((c, i) => !used.has(i) && (elementOf(c.text) || {}).base === name);
+    if (k >= 0) { hides[k] = want[name]; used.add(k); }
+  });
+  const missing = four.filter(name => !copies.some((c, i) => used.has(i) && (elementOf(c.text) || {}).base === name));
+  if (missing.length) return { problem: `No search is set to ${missing.join(" or ")}. Excellent has one search of each element plus a 5th; check the elements, then try again.` };
+  const k = copies.findIndex((c, i) => !used.has(i));
+  hides[k] = want["5th search"];
+  const t = String(copies[k].text || "").trim();
+  return { hides, fifth: `Search ${k + 1}${t ? ` (${t})` : ""}` };
+}
+async function hidesFromDraw(tab, copies) {
+  const say = (kind, text) => { drawNotes.set(tab.name, { kind, text }); renderCards(); };
+  const no = fixTrialNo(tab.trialNo, orgIdNow());
+  if (!no) return say("stop", "Type this class's Trial # first (above), then try again.");
+  const tp = trialNoProblem(no, orgIdNow());
+  if (tp) return say("stop", tp);
+  say("busy", `Looking up Trial # ${no}…`);
+  let r;
+  try {
+    const res = await fetch(`${HIDE_DRAW.script}?action=lookup&trial=${encodeURIComponent(no)}`);
+    r = await res.json();
+  } catch (e) {
+    return say("stop", "SSANZ Hide Draw couldn't be reached. Check your internet connection and try again, or choose the hides yourself from the printed draw.");
+  }
+  if (!r || !r.ok) return say("stop", ((r && r.problems) || []).map(p => p.text).join(" ") || "SSANZ Hide Draw didn't answer. Try again later, or choose the hides yourself from the printed draw.");
+  if (!r.draw) return say("stop", `Trial # ${no} hasn't been drawn yet. Draw it in SSANZ Hide Draw, then come back and try again. Check the Trial # is the Excellent trial's.`);
+  const fit = matchDraw(copies, r.draw.searches);
+  if (fit.problem) return say("stop", fit.problem);
+  copies.forEach((c, k) => { c.hides = String(fit.hides[k]); });
+  markDirty();
+  say("ok", `Filled in from draw ${r.draw.id} for Trial # ${r.draw.trial}${r.draw.at ? `, drawn ${r.draw.at}` : ""}${r.draw.by ? ` by ${r.draw.by}` : ""}. ${fit.fifth} is the 5th search. If your extra search is a different one, swap the hides of the two searches with the same element.`);
+  renderPreview();
 }
 
 /* Excellent: the hides for the five searches must add up to 12 (Nosework regs 6a: 3, 3, 3, 2 and 1).

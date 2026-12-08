@@ -21,9 +21,10 @@ Steps 1 and 2 can be used at any time on an entries download. Steps 3 to 5 work 
 
 ## How it works
 
-- **Static pages only.** Each page is a single HTML file with its styles and script inline. There is no server code, database, build step on the server, login, cookies or analytics, and no browser storage apart from the brief hand-over below.
+- **Static pages only.** Each page is a single HTML file with its styles and script inline. There is no server code (apart from the separate SSANZ Hide Draw, below), database, build step on the server, login, cookies or analytics, and no browser storage apart from the brief hand-over below.
 - **All processing happens in the visitor's browser.** Files are read with the File API and results are downloaded as files the page creates (`blob:` links). No data leaves the computer, so the pages never see or keep anyone's entries.
 - **Continuing to the next step without re-dropping the file.** Trial Lists ("Download and continue to Trial Documents"), Trial Documents ("Save and continue to Results Sheets", "Save and open in Trial Lists for late changes") and the Trial Documents stops that point to Trial Lists download the spreadsheet as usual, then replace the page with the next step in the same tab. While the page switches, the .xlsx waits in that tab's `sessionStorage` (one key, `ssanzTrialToolsHandover`); the next page reads it and deletes it straight away and opens it as if it had been dropped in. A left-over copy older than 5 minutes is deleted unread the next time any of these pages opens in the tab, and sessionStorage is cleared when the tab closes. If storage fails (too big, or blocked), the next page opens and asks for the file that just downloaded. The code is the `HANDOVER` block, kept identical in the three pages.
+- **One exception: SSANZ Hide Draw.** Excellent hides are drawn with the separate SSANZ Hide Draw tool (https://tonka-ssanz.github.io/hide-draw/, its own repository), which keeps every draw in a Google Sheet through a Google Apps Script web app. In Trial Documents, **Get hides from SSANZ Hide Draw** sends only the class's Trial # to that web app and fills in the hides from the answer. No entries or personal details are sent. The addresses are in `HIDE_DRAW` near the top of the Trial Documents script.
 - **Saving progress lives in the user's own spreadsheet**, not on a server. Trial Lists adds a "Tool Settings" tab holding the tools' settings as JSON (with a check value, so edits made outside the tools are noticed). Later tools read it back, so users can stop between steps and carry on later.
 - **Libraries** are loaded from cdnjs, pinned to these versions:
   - ExcelJS 4.4.0 (reading and writing .xlsx): Payment Split, Email List, Trial Lists, Trial Documents
@@ -45,6 +46,7 @@ Steps 1 and 2 can be used at any time on an entries download. Steps 3 to 5 work 
    | `font-src` | `https://fonts.gstatic.com` |
    | `img-src` | `'self' blob:` (the logo preview in Trial Documents) |
    | `frame-src` | `blob:` (the PDF preview in Trial Documents) |
+   | `connect-src` | `https://script.google.com` and `https://script.googleusercontent.com` (Trial Documents looking up an Excellent hide draw) |
 
    If the site's policy can't allow inline scripts, the simplest option is to relax the policy for this one folder.
 4. Open each page once after copying it and drop in a test file (see "Testing" below) to check the libraries load.
