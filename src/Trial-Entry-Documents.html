@@ -189,6 +189,7 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 .page th { font-weight: 700; }
 .page th small { display: block; font-size: 9px; font-weight: 400; }
 .page tr.react td { color: #000; font-weight: 700; background: #FFFF00; }
+.page tr.brkrow td { background: #E7E7E7; font-weight: 700; font-style: italic; text-align: center; }
 .page tr.nophoto td { font-weight: 700; }
 .page tr td.banner { color: #fff; background: #000; font-weight: 700; }
 .page .pfoot .photonote { display: block; }
@@ -506,6 +507,13 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
       </div>
     </details>
     <details>
+      <summary>Team numbers and break lines</summary>
+      <div>
+        <p>Each team's number comes from <b>Trial Lists</b> and is the same on every document. Buried Hides Sand and Water teams entered in both have the same number on both, so the results room can match their sheets. The numbers are fixed when you first download the catalogue running orders: after that a withdrawal leaves a gap and a late entry gets the next unused number.</p>
+        <p>Break lines added in Trial Lists, such as “Judge's break (15 minutes)”, print on the catalogue running orders, callboards, time stewards' and judges' sheets.</p>
+      </div>
+    </details>
+    <details>
       <summary>Printing tips</summary>
       <div>
         <p>Print at actual size (100%, not “Fit to page”) and single-sided. Judging sheets on A4: cut the pile across the middle, then put the bottom pile under the top one. Using coloured paper for each element? Download one element at a time with the buttons under Download.</p>
@@ -780,7 +788,7 @@ const LAYOUT = {
                   [] makes an empty column to tick or write in on the day
        width      share of the page width (relative: 8 and 30 means one column is 30/8 times wider)
        align      "left", "center" or "right"
-       kind       "number"   → No. column, always numbered 1, 2, 3… in row order
+       kind       "number"   → No. column: the team's number from Trial Lists (Tool Settings runOrder), else 1, 2, 3… in row order
                   "reactive" → shows D, H or D + H and prints the whole row in bold, highlighted yellow
                   "photos"   → shows NO PHOTOS (white on black) for an entrant who asked for no photos, and
                                prints that row in bold; read from the entry comments (on the Master List, by Entry ID)
@@ -789,6 +797,7 @@ const LAYOUT = {
 const DOCUMENTS = [
   {
     id: "catalogue",
+    breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed
     label: "Catalogue running orders",
     fileSuffix: "Running Orders",
     about: "For the trial catalogue, sent as a PDF to entrants. Tables share a page when they fit.",
@@ -807,6 +816,7 @@ const DOCUMENTS = [
   },
   {
     id: "callboard",
+    breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed
     label: "Callboards",
     fileSuffix: "Callboards",
     about: "For the call board on the day. One class per page in larger text, with a Started ✓ column to tick. Print extra copies of a class and give each one its own element line.",
@@ -828,7 +838,8 @@ const DOCUMENTS = [
     ],
   },
   {
-    id: "timekeeper",                  // id kept from when these were the Timekeepers sheets, so saved progress still loads
+    id: "timekeeper",
+    breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed                  // id kept from when these were the Timekeepers sheets, so saved progress still loads
     label: "Time stewards",
     fileSuffix: "Time Stewards",
     sheetLabel: "TIME STEWARD SHEET",
@@ -858,6 +869,7 @@ const DOCUMENTS = [
   },
   {
     id: "judge",
+    breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed
     sideMarginMm: 10,                  // narrow side margins: the extra width goes to Notes
     label: "Judges",
     fileSuffix: "Judges",
@@ -1152,6 +1164,30 @@ function noPhotos(value) {
     || /\b(?:do\s+not|don't|dont)\s+photograph/.test(s);
 }
 
+/* ---------- Team numbers and break lines (set in Trial Lists' running order) ----------
+   settings.runOrder.tabs[tab] = { first, nums: { entryId: number }, fixed, link, breaks: [{ after, text }] }.
+   No nums: numbered first, first + 1 … down the tab. nums: each team's own number (linked Sand / Water trials,
+   rotated or reversed lists, and every tab once the numbers are fixed). Same rule as teamNumbers() in Trial Lists. */
+function teamNumbersFor(ids, ts) {
+  const first = Math.max(0, Math.floor(Number(ts && ts.first)) || 0) || 1;
+  if (!ts || !ts.nums) return ids.map((id, i) => first + i);
+  let next = Math.max(first - 1, ...Object.values(ts.nums).map(Number).filter(n => n > 0));
+  return ids.map(id => ts.nums[id] != null ? Number(ts.nums[id]) : ++next);
+}
+/* Table rows with break lines put in: { brk: text } after the given number of teams (one past the end goes last). */
+function withBreakRows(rows, breaks) {
+  if (!breaks || !breaks.length) return rows;
+  const out = [], sorted = breaks.filter(b => String(b.text || "").trim()).slice().sort((a, b) => a.after - b.after);
+  let b = 0;
+  for (let i = 0; i <= rows.length; i++) {
+    while (b < sorted.length && (sorted[b].after <= i || i === rows.length)) out.push({ brk: String(sorted[b++].text).trim(), cells: [] });
+    if (i < rows.length) out.push(rows[i]);
+  }
+  // A break line never starts or ends a table (nothing to break between): those are left off.
+  while (out.length && out[0].brk) out.shift();
+  while (out.length && out[out.length - 1].brk) out.pop();
+  return out;
+}
 /* rows: arrays of cell text, heading row first.
    extras.noPhotos: Entry IDs (upper case) of entrants who asked for no photos (from the Master List comments).
    Returns the table rows (in spreadsheet order, numbered 1, 2, 3…) and which columns were missing. */
@@ -1179,8 +1215,14 @@ function extractTable(rows, layout = layoutFor(DOCUMENTS[0]), extras = {}) {
         if (c.kind === "photos") { photosOff = noPhotos(raw) || (!!id && banned.has(id)); return photosOff ? "NO PHOTOS" : ""; }
         return raw;
       });
-      out.push({ cells, reactive, noPhotos: photosOff });
+      out.push({ cells, reactive, noPhotos: photosOff, id });
     }
+  }
+  // Each team's number from Trial Lists (kept with the team when it's moved), else counted down the tab.
+  const nk0 = layout.columns.findIndex(c => c.kind === "number");
+  if (nk0 >= 0 && extras.numbering) {
+    const nums = teamNumbersFor(out.map(r => r.id), extras.numbering);
+    out.forEach((r, i) => { r.cells[nk0] = String(nums[i]); });
   }
   if (layout.sortBy === "handler") {
     // Alphabetical by handler, then dog (ignoring case and accents); any No. column is renumbered.
@@ -1212,6 +1254,7 @@ const xmlText = s => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\
 function run(text, o = {}) {
   let pr = "";
   if (o.bold) pr += "<w:b/><w:bCs/>";
+  if (o.italic) pr += "<w:i/><w:iCs/>";
   if (o.colour) pr += `<w:color w:val="${hex(o.colour)}"/>`;
   if (o.sizePt) pr += `<w:sz w:val="${Math.round(o.sizePt * 2)}"/><w:szCs w:val="${Math.round(o.sizePt * 2)}"/>`;
   if (o.sup) pr += `<w:vertAlign w:val="superscript"/>`;
@@ -1249,6 +1292,13 @@ function tableXml(t, opts, layout, widths) {
   const bodyRows = t.rows.map((r, ri) => {
     // "Keep with next" on every row but the last keeps the whole table on one page in Word.
     const keep = t.keepTogether && ri < t.rows.length - 1;
+    if (r.brk) {
+      // A break line: one grey cell across the table, in italics.
+      const all = widths.reduce((a, x) => a + x, 0);
+      return `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${all}" w:type="dxa"/><w:gridSpan w:val="${widths.length}"/>` +
+        `<w:shd w:val="clear" w:color="auto" w:fill="E7E7E7"/><w:vAlign w:val="center"/></w:tcPr>` +
+        para(run(r.brk, { bold: true, italic: true }), { keepNext: keep, before: 50, after: 50, align: "center" }) + `</w:tc></w:tr>`;
+    }
     const cells = layout.columns.map((c, k) => {
       const v = r.cells[k], banner = c.kind === "photos" && r.noPhotos;
       const style = banner ? { bold: true, colour: "#FFFFFF", sizePt: c.sizePt }
@@ -1547,6 +1597,10 @@ function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
   const drawHead = y => { drawRow(y, headH, headBlocks, headFill, headInk); return y + headH; };
   const minRow = layout.rowHeightMm > 0 ? layout.rowHeightMm : 0;
   const bodyRow = r => {
+    if (r.brk) {
+      const size = layout.bodySizePt, lines = wrapText(r.brk, usable - 2 * padX, size, true);
+      return { brk: true, lines, size, h: Math.max(minRow * 0.75, lines.length * lh(size) + 2 * 40 * TWIP) };
+    }
     const bold = !!(r.reactive || r.noPhotos);
     const blocks = layout.columns.map((c, k) => { const size = c.sizePt || layout.bodySizePt; return [{ lines: wrapText(r.cells[k], widths[k] - 2 * padX, size, bold), size, bold }]; });
     const fill = r.reactive ? yellow : "", colour = r.reactive ? layout.reactive.colour : "#000000";
@@ -1600,6 +1654,15 @@ function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
     y = drawHead(y);
     rows.forEach(r => {
       if (y + r.h > bottom + 0.01) y = drawHead(newPage());
+      if (r.brk) {
+        // A break line: one grey cell across the table, bold.
+        pdf.op(`0.906 0.906 0.906 rg ${f2(side * MM)} ${f2(pdf.Y(y + r.h))} ${f2(usable * MM)} ${f2(r.h * MM)} re f 0 g`);
+        let ty = y + (r.h - r.lines.length * lh(r.size)) / 2;
+        r.lines.forEach(line => { pdf.text(line, side + usable / 2, ty + lh(r.size) / 2 + 0.36 * r.size * PT, { size: r.size, bold: true, align: "center", plain: true }); ty += lh(r.size); });
+        pdf.op(`0.5 w ${border} ${f2(side * MM)} ${f2(pdf.Y(y + r.h))} ${f2(usable * MM)} ${f2(r.h * MM)} re S 0 G`);
+        y += r.h;
+        return;
+      }
       drawRow(y, r.h, r.blocks, r.fill, r.colour);
       y += r.h;
     });
@@ -3218,16 +3281,19 @@ function loadSheets(sheets, baseName, isExample, classOf = n => n, extras = {}) 
   const classes = names.map(classOf);
   const uniq = [...new Set(classes)], uniqLevels = defaultLevels(uniq);
   const levels = classes.map((c, i) => { const l = uniqLevels[uniq.indexOf(c)]; return c !== names[i] && l === c ? names[i] : l; });
+  const runTabs = (extras.runOrder && extras.runOrder.tabs) || {};
   const tabs = list.map(([name, rows], i) => {
     const tables = {}, include = {};
     DOCUMENTS.forEach(d => {
-      tables[d.id] = extractTable(rows, layoutFor(d), extras);
+      tables[d.id] = extractTable(rows, layoutFor(d), { ...extras, numbering: runTabs[name] });
       include[d.id] = tables[d.id].usable && tables[d.id].rows.length > 0 && TRIAL_TAB.test(classes[i]) && (!isPdf(d) || !!scoreClass(classes[i]))
         && (!isCert(d) || (!!certCard(classes[i]) && names[i] === classes[i]))   // certificates: the trial's own tab, not users' copies
         && (!d.ownTabOnly || names[i] === classes[i]);
     });
     const p = parseClass(classes[i]);
-    return { name, cls: classes[i], level: levels[i], date: "", session: "", venue: "", trialNo: "", spares: "", include, tables, type: p ? p.typeCode : "", copies: {}, defaultPos: 0 };
+    const ids = (tables.catalogue || Object.values(tables)[0]).rows.map(r => r.id).filter(Boolean);
+    return { name, cls: classes[i], level: levels[i], date: "", session: "", venue: "", trialNo: "", spares: "", include, tables, type: p ? p.typeCode : "", copies: {}, defaultPos: 0,
+      ids, breaks: (runTabs[name] || {}).breaks || [] };
   });
   defaultOrder(classes).forEach((idx, pos) => { tabs[idx].defaultPos = pos; });
   tabs.sort((a, b) => a.defaultPos - b.defaultPos);
@@ -3823,7 +3889,8 @@ function printItems() {
   chosen().forEach(tab => {
     const copies = doc.copies ? copiesOf(tab, doc) : [{ mode: "none", text: "" }];
     const shown = doc.singleElement ? searchElements(tab, copies) : null;
-    copies.forEach((c, k) => items.push({ tab, cls: tab.cls, rows: tab.tables[doc.id].rows,
+    const rows = doc.breaks ? withBreakRows(tab.tables[doc.id].rows, tab.breaks) : tab.tables[doc.id].rows;
+    copies.forEach((c, k) => items.push({ tab, cls: tab.cls, rows,
       parts: doc.elementInTitle ? elementTitleParts(tab.level, shown ? shown[k] : c.text) : titleParts(tab.level, tab.date, tab.session),
       sub: doc.elementInTitle ? dateParts(tab.date, tab.session) : null,
       element: !doc.elementLine ? null : shown ? { ...c, mode: "choose", text: shown[k] } : c }));
@@ -4126,7 +4193,7 @@ function renderPreview() {
         th.style.background = look.headerColour; th.style.color = headInk; th.style.textAlign = c.align || "center";
         return th;
       }));
-      const tbody = it.rows.map(r => el("tr", { class: [r.reactive ? "react" : "", r.noPhotos ? "nophoto" : ""].join(" ").trim() },
+      const tbody = it.rows.map(r => r.brk ? el("tr", { class: "brkrow" }, el("td", { text: r.brk, colspan: String(layout.columns.length) })) : el("tr", { class: [r.reactive ? "react" : "", r.noPhotos ? "nophoto" : ""].join(" ").trim() },
         r.cells.map((v, j) => { const td = el("td", { text: v, class: r.noPhotos && layout.columns[j].kind === "photos" ? "banner" : null }); td.style.textAlign = layout.columns[j].align || "center"; if (layout.columns[j].sizePt) td.style.fontSize = (layout.columns[j].sizePt * 1.2).toFixed(1) + "px"; if (layout.rowHeightMm) td.style.height = (layout.rowHeightMm * 2.4) + "px"; return td; })));
       const cols = el("colgroup", {}, layout.columns.map(c => { const col = el("col"); col.style.width = (c.width || 1) + "%"; return col; }));
       page.append(el("table", { style: `font-size:${(layout.bodySizePt * 1.2).toFixed(1)}px` }, cols, el("thead", {}, thead), el("tbody", {}, tbody)));
@@ -4329,7 +4396,7 @@ const shortName = () => (state && state.settings && cleanShortName(state.setting
 const docVersion = () => state && state.settings ? Number(state.settings.version) || 0 : 0;
 const docName = (what, ext) => fileNameFor(shortName(), what, docVersion(), ext);
 const docTitle = what => `${shortName()} ${what}`;
-const DOCS_TOOL = { name: "Trial Documents", version: "3.2" };
+const DOCS_TOOL = { name: "Trial Documents", version: "3.3" };
 const DAMAGE_NOTE = "This file may have been changed by a program other than Excel. Some trial information could be missing or altered. Apple Numbers or Google Sheets are the most common causes.";
 const DOC_WORDS = { catalogue: "running order", callboard: "callboard", timekeeper: "time stewards' sheets", judge: "judges' sheets", scoresheet: "judging sheets", certificate: "certificates" };
 let dirty = false, quiet = false;
@@ -4497,7 +4564,7 @@ async function openWorkbook(wb, fileName, opts = {}) {
   const notes = read2.filter(t => t.unusable || t.problems.length).flatMap(t => t.problems);
   if (opts.restored) notes.unshift({ type: "info", text: `Sheet 1 has been put back as downloaded (${opts.restored} ${opts.restored === 1 ? "cell" : "cells"}).`, fix: `Choose Save progress to keep it. If any of those changes were meant, make them on the ${TL.MASTER} using Trial Lists.` });
   quiet = true;
-  const extras = masterExtras(masterRows);
+  const extras = { ...masterExtras(masterRows), runOrder: settings.runOrder };
   loadSheets([["", []], ...sheets.map(s => [s.ws.name, s.rows])], fileName.replace(/\.[^.]+$/, "").replace(/ \((in progress|Numbered|with [^)]*)\)$/i, ""), false, classOf, extras);
   state.wb = wb; state.settings = settings; state.fileName = fileName; state.sheets = sheets; state.classOf = classOf;
   Object.assign(state, extras);
@@ -4663,7 +4730,7 @@ $("restartSettings").addEventListener("click", () => {
   if (look.logoUrl) URL.revokeObjectURL(look.logoUrl);
   look.logo = null; look.logoUrl = null;
   const keep = { wb: state.wb, settings: state.settings, fileName: state.fileName, sheets: state.sheets, classOf: state.classOf, fps: state.fps, fullNames: state.fullNames, certComments: state.certComments, noPhotos: state.noPhotos };
-  loadSheets([["", []], ...state.sheets.map(s => [s.ws.name, s.rows])], state.baseName, false, keep.classOf, { noPhotos: state.noPhotos });
+  loadSheets([["", []], ...state.sheets.map(s => [s.ws.name, s.rows])], state.baseName, false, keep.classOf, { noPhotos: state.noPhotos, runOrder: (state.settings || {}).runOrder });
   Object.assign(state, keep, { made: {} });
   syncLookInputs();
   quiet = false;
@@ -4760,8 +4827,32 @@ const openInListsAction = () => lastFile ? [{ label: "Open this file in Trial Li
 } }] : [];
 
 /* Record which documents were made from which version of each tab, for the reprint list. */
+/* Fix every trial tab's numbers (when the catalogue running orders are first downloaded): each team keeps the
+   number it has now, so a withdrawal leaves a gap and a late entry gets the next unused number (in Trial Lists). */
+function fixNumbers() {
+  if (!state || state.isExample || !state.settings) return [];
+  const ro = state.settings.runOrder = state.settings.runOrder || { tabs: {} };
+  ro.tabs = ro.tabs || {};
+  const done = [];
+  state.tabs.filter(t => TRIAL_TAB.test(t.cls)).forEach(t => {
+    const ts = ro.tabs[t.name] = ro.tabs[t.name] || {};
+    if (ts.fixed) return;
+    const ids = t.ids || [];
+    if (!ids.length) return;
+    const nums = teamNumbersFor(ids, ts);
+    ts.nums = { ...(ts.nums || {}), ...Object.fromEntries(ids.map((id, i) => [id, nums[i]])) };
+    ts.fixed = TL.stamp();
+    done.push(t.name);
+  });
+  return done;
+}
+
 function recordMade(docId, tabs) {
   downloadedDoc = true; downloadedDocs.add(docId);
+  if (docId === "catalogue") {
+    const fixed = fixNumbers();
+    if (fixed.length) setTimeout(() => { const n = $("actionNote"); if (n) n.textContent = (n.textContent ? n.textContent + " " : "") + "Team numbers are now fixed: each team keeps its number if teams are moved, withdrawn or added in Trial Lists."; }, 60);
+  }
   setTimeout(() => { const n = $("actionNote"); if (n && !/choose the next document/.test(n.textContent)) n.textContent = (n.textContent ? n.textContent + " " : "") + "✓ Downloaded. Choose the next document in step 3, or save your file in step 5."; }, 50); setTimeout(syncDocSteps, 0);
   if (!state || state.isExample || !state.fps) return;
   tabs.forEach(t => {
