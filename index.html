@@ -52,6 +52,13 @@ h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 4px; }
 .need { color: var(--muted); font-size: 14px; }
 .need b { color: var(--ink); }
 .open { font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 10px 16px; white-space: nowrap; }
+.side h2 { font-family: inherit; font-size: 15px; font-weight: 400; color: var(--muted); margin-bottom: 6px; }
+.side .tool { padding: 10px 14px; border-width: 1px; background: transparent; }
+.side .bubble { width: 34px; height: 34px; }
+.side .bubble .ico { width: 18px; height: 18px; }
+.side .name { font-size: 16px; }
+.side .does { font-size: 14px; color: var(--muted); }
+.side .open { background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 6px 12px; font-size: 14px; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 560px) {
   .tool { grid-template-columns: auto 1fr; }
@@ -111,7 +118,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   <p class="privacy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Your files never leave your computer.</b>Nothing is uploaded or stored by these pages. Every file you save goes to your Downloads folder, so always save before you leave a page.</span></p>
 
-  <section>
+  <section class="side">
     <h2>Excellent trials: before or soon after entries close</h2>
     <ul class="tools">
       <li>
