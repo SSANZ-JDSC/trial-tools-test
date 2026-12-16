@@ -278,7 +278,7 @@ h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 4px; }
 .need b { color: var(--ink); }
 .open { font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 10px 16px; white-space: nowrap; }
 .side h2 { font-family: inherit; font-size: 15px; font-weight: 400; color: var(--muted); margin-bottom: 6px; }
-.side .tool { padding: 10px 14px; border-width: 1px; background: transparent; }
+.side .tool { padding: 10px 14px; border-width: 1px; }
 .side .bubble { width: 34px; height: 34px; }
 .side .bubble .ico { width: 18px; height: 18px; }
 .side .name { font-size: 16px; }
@@ -326,7 +326,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         <a class="tool" href="https://tonka-ssanz.github.io/hide-draw/">
           <span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg></span>
           <span class="body">
-            <span class="name">SSANZ Hide Draw</span>
+            <span class="name">SSANZ Hide Draw <span class="opt">Only required for Excellent level</span></span>
             <span class="does">Draw the number of hides for each of the five Excellent searches. The draw is kept in the SSANZ record and can't be changed. Trial Documents fills it in for you.</span>
             <span class="need"><b>Start with:</b> The trial's Trial # and date.</span>
           </span>
