@@ -70,7 +70,7 @@ LEAVE_JS = """  <script>
   </script>
 """
 # The step-by-step page layout shared by every tool page (Dec 2026 redesign): step strip, step cards,
-# yellow "Input required" boxes for anything the user does, white "Result" boxes, save tiles and the Help list.
+# yellow "Input required" boxes for anything the user does, white "Output" boxes, save tiles and the Help list.
 STEP_CSS = """/* ---- Step-by-step layout (shared pattern for all tool pages) ---- */
 .need { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; margin: 4px 0 0; }
 .need .ico { flex: none; width: 22px; height: 22px; color: var(--accent); margin-top: 1px; }
@@ -315,7 +315,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     <p class="lede">Use these pages, in order, to turn your SSANZ trial entries download into everything you need for your trial.</p>
   </header>
 
-  <p class="legend"><span>On every page:</span><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
+  <p class="legend"><span>On every page:</span><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: outputs to check</span></p>
 
   <p class="privacy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Your files never leave your computer.</b>Nothing is uploaded or stored by these pages. Every file you save goes to your Downloads folder, so always save before you leave a page.</span></p>
 
