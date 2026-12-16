@@ -320,14 +320,13 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <p class="privacy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Your files never leave your computer.</b>Nothing is uploaded or stored by these pages. Every file you save goes to your Downloads folder, so always save before you leave a page.</span></p>
 
   <section class="side">
-    <h2>Excellent trials: before or soon after entries close</h2>
     <ul class="tools">
       <li>
         <a class="tool" href="https://tonka-ssanz.github.io/hide-draw/">
           <span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg></span>
           <span class="body">
             <span class="name">SSANZ Hide Draw <span class="opt">Only required for Excellent level</span></span>
-            <span class="does">Draw the number of hides for each of the five Excellent searches. The draw is kept in the SSANZ record and can't be changed. Trial Documents fills it in for you.</span>
+            <span class="does">Do this before or soon after entries close. Draw the number of hides for each of the five Excellent searches. The draw is kept in the SSANZ record and can't be changed. Trial Documents fills it in for you.</span>
             <span class="need"><b>Start with:</b> The trial's Trial # and date.</span>
           </span>
           <span class="open">Open →</span>
