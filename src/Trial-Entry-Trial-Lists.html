@@ -548,6 +548,12 @@ button.linkish.danger { color: var(--stop); }
           <button type="button" class="small" id="oBrkAdd">Add break line</button>
         </div>
         <p class="hint">Break lines print on the catalogue running orders, callboards, time stewards' and judges' sheets. They have no number and don't count as teams. Click one to select it and move it like a team.</p>
+        <div class="otools" id="oSplitBox" role="group" aria-label="Split the trial into parts" hidden>
+          <label for="oParts">Split <b id="oSplitName"></b> into <select id="oParts"></select> parts</label>
+          <button type="button" class="small" id="oSplit">Split into parts</button>
+          <button type="button" class="small" id="oJoin" hidden>Join the parts back together</button>
+        </div>
+        <p class="hint" id="oSplitHint" hidden></p>
       </div>
       <p class="note"><b>Also in</b> shows each handler's place in the other trials (not other trials of the same level), e.g. <code>NWExc1 #4 of 12</code>, so you can avoid clashes between trials that run at the same time. It changes as you move teams.</p>
     </div>
@@ -676,6 +682,7 @@ button.linkish.danger { color: var(--stop); }
         <p><b>Start the list at team no.</b> and <b>Reverse the order</b> change where the list starts, so the same teams aren't always first. Teams keep their numbers.</p>
         <p>Numbers are fixed when the catalogue running orders are first downloaded in Trial Documents. After that a withdrawal leaves a gap and a late entry gets the next unused number.</p>
         <p><b>Break lines</b> such as “Judge's break (15 minutes)” or “Lunch” print on the catalogue running orders, callboards, time stewards' and judges' sheets.</p>
+        <p><b>Searches at different times?</b> A Nosework trial can be split into parts (up to one per search) with <b>Split … into parts</b>. Each part (e.g. NWAdv1-a, NWAdv1-b) has the same teams and numbers, and its own running order and break lines; late entries and withdrawals go on every part. In Trial Documents you tick which searches are in each part. The trial's own tab is kept for the certificates and the results sheet. Parts can be joined back until the numbers are fixed.</p>
         <p>If a trial needs a ballot, draw it first.</p>
       </div>
     </details>
@@ -793,7 +800,7 @@ function excelSafe(wb) {
 /* =========================================================================
    Trial Lists: the logic (no spreadsheet library needed, so it can be tested on its own)
    ========================================================================= */
-const TOOL = { name: "Trial Lists", version: "5.11" };
+const TOOL = { name: "Trial Lists", version: "5.12" };
 const MASTER = "Master List";
 const SETTINGS_TAB = "Tool Settings";
 const ID_HEAD = "Entry ID", STATUS_HEAD = "Status";
@@ -1166,7 +1173,8 @@ function readTrialTab(name, rows, trialNames, entries) {
   });
   // Which trial is this tab for? Its own name, a name it starts with ("NWAdv1 Sat plan"), else the trial most of its dogs are in.
   const exact = trialNames.find(t => t.toLowerCase() === name.toLowerCase());
-  const prefix = trialNames.filter(t => name.toLowerCase().startsWith(t.toLowerCase() + " ")).sort((a, b) => b.length - a.length)[0];
+  // "NWAdv1 Sat plan", or a part of a split trial: "NWAdv1-a"
+  const prefix = trialNames.filter(t => [" ", "-"].some(c => name.toLowerCase().startsWith(t.toLowerCase() + c))).sort((a, b) => b.length - a.length)[0];
   let trial = exact || prefix;
   if (!trial && out.rows.length) {
     const byId = new Map(entries.map(e => [e.id, e]));
@@ -1542,6 +1550,16 @@ function withBreaks(teamKeys, breaks) {
   }
   return out;
 }
+/* ---------- Splitting a Nosework trial into parts (Dec 2026) ----------
+   When an organisation runs a trial's searches at different times (rare), each part gets its own tab: NWAdv1-a,
+   NWAdv1-b … with the same teams and numbers as the trial's own tab, and its own order, start point and break
+   lines. Late entries, withdrawals and corrections go on every part. The trial's own tab stays: it holds the
+   whole trial for certificates and the results sheet. In Trial Documents each part is given its searches.
+   settings.tabs[part].part = trial tab; settings.runOrder.tabs[part].partOf = trial tab. */
+const canSplit = (name, trial) => !!trial && /^NW/i.test(trial) && norm(name).toLowerCase() === norm(trial).toLowerCase();
+/* Most parts a trial can have: one per search. */
+const maxParts = trial => /^NWExc/i.test(trial) ? 5 : /^NWPre/i.test(trial) ? 6 : 4;
+const partNames = (main, n) => Array.from({ length: n }, (_, i) => `${main}-${String.fromCharCode(97 + i)}`);
 /* For planUpdate: which pairs are linked now, and whether new pairs should be. */
 const linkOpts = settings => { const ro = (settings && settings.runOrder) || {}; return { isLinked: n => !!((ro.tabs || {})[n] || {}).link, align: ro.align !== false }; };
 /* Sand / Water pairs that both have entries: [["BHNovS1", "BHNovW1"], …]. */
@@ -1563,10 +1581,12 @@ function syncRunOrder(settings, tabs, allNames = tabs.map(t => t.name)) {
   const keep = new Set([...names, ...allNames]);
   Object.keys(ro.tabs).forEach(n => { if (!keep.has(n)) delete ro.tabs[n]; });
   tabs.forEach(t => { ro.tabs[t.name] = ro.tabs[t.name] || {}; });
+  const hasParts = n => Object.values(ro.tabs).some(x => x.partOf === n);
   tabs.forEach(t => {
     const ts = ro.tabs[t.name], p = partnerName(t.name, names);
     if (ts.link && ts.link !== p) delete ts.link;
-    if (t.mode === "random" && !t.linkNew && !ts.fixed) delete ts.nums;   // reshuffled on its own: numbered down the tab again
+    // Reshuffled on its own: numbered down the tab again (a split trial's numbers stay with its teams).
+    if (t.mode === "random" && !t.linkNew && !ts.fixed && !ts.partOf && !hasParts(t.name)) delete ts.nums;
     if (t.linkJoin && p) {
       // A new tab joining a partner already there: linked, with the partner's numbers for the teams in both.
       const ps = ro.tabs[p];
@@ -1587,7 +1607,11 @@ function syncRunOrder(settings, tabs, allNames = tabs.map(t => t.name)) {
       }
     }
   });
-  tabs.forEach(t => { const ts = ro.tabs[t.name]; addMissingNumbers(ts, t.rows.map(r => r.id), ts.link ? ro.tabs[ts.link] : null); });
+  // Parts after their trial's own tab, so a late entry gets the trial's number on every part.
+  tabs.slice().sort((a, b) => !!ro.tabs[a.name].partOf - !!ro.tabs[b.name].partOf).forEach(t => {
+    const ts = ro.tabs[t.name];
+    addMissingNumbers(ts, t.rows.map(r => r.id), ts.partOf ? ro.tabs[ts.partOf] : ts.link ? ro.tabs[ts.link] : null);
+  });
   return ro;
 }
 
@@ -1796,7 +1820,7 @@ if (typeof module !== "undefined") {
     copyMatches, sheet1Changes, changeText, sheet1Problem, cellRef, handlerChecks, handlerNoProblem, handlerOpen, applyHandlerAnswers, handlerKey,
     defaultShortName, cleanShortName, versionText, fileNameFor, parseFileName,
     BALLOT_RULES, STEWARD_DEFINITION, isBallotTab, waitlistTab, ballotTab, notEntered, onWaitlist, ballotClass, mulberry32, newSeed, ballotPlan, ballotRecord, ballotReview, ballotDecisions, groupLabel, moveRows, alsoIn, alsoText, levelOf,
-    PAIR_RE, BREAK_TEXTS, partnerName, isFirstOfPair, drawPair, matchOrder, inStep, linkLine, sandWaterPairs, linkOpts, pairNumbers, firstNumber, teamNumbers, addMissingNumbers, rotateTo, breakPlaces, withBreaks, syncRunOrder };
+    PAIR_RE, BREAK_TEXTS, partnerName, isFirstOfPair, drawPair, matchOrder, inStep, linkLine, sandWaterPairs, linkOpts, canSplit, maxParts, partNames, pairNumbers, firstNumber, teamNumbers, addMissingNumbers, rotateTo, breakPlaces, withBreaks, syncRunOrder };
 }
 
 if (typeof module === "undefined") {
@@ -2345,7 +2369,7 @@ function trialCandidates(wb, settings) {
   return wb.worksheets.filter(w => {
     if (skip.has(w.name.toLowerCase()) || isBallotTab(w.name)) return false;
     const h = head(w);
-    return h.includes("entry id") || (settings.tabs || {})[w.name] || (h.includes("handler") && h.includes("dog pet name") && (TRIAL_RE.test(w.name) || /^[A-Za-z]+[1-9]\s/.test(w.name)));
+    return h.includes("entry id") || (settings.tabs || {})[w.name] || (h.includes("handler") && h.includes("dog pet name") && (TRIAL_RE.test(w.name) || /^[A-Za-z]+[1-9][\s-]/.test(w.name)));
   });
 }
 /* opts: { lateChange, restored: number of Sheet 1 cells just put back } */
@@ -2994,7 +3018,9 @@ function renderLink() {
 }
 function renderNumHint() {
   const o = current.orders[current.orderTab];
-  $("oNumHint").textContent = o.ts.fixed
+  $("oNumHint").textContent = o.ts.partOf
+    ? `Numbers come from ${o.ts.partOf}: a team has the same number on every part. To renumber, go to ${o.ts.partOf}.`
+    : o.ts.fixed
     ? `Numbers were fixed on ${o.ts.fixed}, when the catalogue running orders were downloaded. Teams keep their numbers wherever they're moved; a withdrawal leaves a gap and a late entry gets the next unused number.`
     : o.ts.nums ? "Teams keep their numbers wherever they're moved, so the results room can match each team's sheets by number. Renumber in this order numbers them down the list again."
     : `Numbers follow the order: the top team is ${firstNumber(o.ts)}, the next ${firstNumber(o.ts) + 1}, and so on.`;
@@ -3046,8 +3072,10 @@ function renderOrder(flash = new Set()) {
   renderOrderSel();
   renderLink();
   renderNumHint();
+  renderSplit();
   ["oTop", "oUp", "oDown", "oBottom", "oPlaceGo", "oClear"].forEach(id => { $(id).disabled = !o.picked.size; });
   ["oStartGo", "oReverse", "oRenumber", "oBrkAdd"].forEach(id => { $(id).disabled = !teams; });
+  $("oRenumber").disabled = $("oFirst").disabled = !teams || !!o.ts.partOf;   // a part's numbers are its trial's
   $("oUndo").disabled = !o.undo.length;
   $("oReset").disabled = !orderChanged(o);
 }
@@ -3196,9 +3224,10 @@ $("oRenumber").addEventListener("click", () => {
     return renderOrderSel(`These numbers were fixed when the catalogue running orders were downloaded, so they may already be printed. Choose Renumber in this order again to renumber anyway, then reprint every document for ${P ? `${T} and ${P}` : T}.`);
   }
   current.renumberArmed = "";
-  pushUndo(o, P ? [T, P] : [T]);
+  pushUndo(o, P ? [T, P] : [T, ...partsOf(T)]);
   if (P) { const [S, W] = pairOf(T); numberPair(S, W, first); }
   else { o.ts.first = first; if (fixed) { delete o.ts.nums; freezeNums(o); } else delete o.ts.nums; }
+  if (partsOf(T).length) syncPartsFrom(T);
   afterChange(P ? `${pairOf(T).join(" and ")} renumbered from ${first}: down ${pairOf(T)[0]}, then the teams only in ${pairOf(T)[1]}.` : `Renumbered from ${first}, top to bottom.${fixed ? "" : " Numbers now follow the order again."}`);
 });
 $("oBrkText").addEventListener("change", () => { $("oBrkOwn").hidden = !!$("oBrkText").value; if (!$("oBrkText").value) $("oBrkOwn").focus(); });
@@ -3221,13 +3250,92 @@ function removeBreak(k) {
   o.brk.delete(k); o.picked.delete(k);
   afterChange(`Break line removed: “${text}”. Choose Undo to put it back.`);
 }
+/* ---------- A Nosework trial split into parts ---------- */
+const partsOf = name => Object.keys(current.orders || {}).filter(n => current.orders[n].ts.partOf === name);
+/* After the trial's own numbers change (Renumber, Shuffle), every part gets the same numbers. */
+function syncPartsFrom(main) {
+  const m = current.orders[main];
+  freezeNums(m);
+  partsOf(main).forEach(n => { const x = current.orders[n]; x.ts.nums = { ...m.ts.nums }; if (m.ts.first) x.ts.first = m.ts.first; else delete x.ts.first; });
+}
+function renderSplit() {
+  const T = current.orderTab, o = current.orders[T], main = o.ts.partOf || T, parts = partsOf(main);
+  const can = canSplit(T, o.trial) && !parts.length && teamKeys(o).length > 0;
+  const show = can || parts.length > 0;
+  $("oSplitBox").hidden = $("oSplitHint").hidden = !show;
+  if (!show) return;
+  $("oSplitName").textContent = main;
+  $("oParts").parentElement.hidden = $("oSplit").hidden = !can;
+  if (can && $("oParts").dataset.for !== T) {
+    $("oParts").textContent = "";
+    for (let n = 2; n <= maxParts(o.trial); n++) $("oParts").append(new Option(String(n), String(n)));
+    $("oParts").dataset.for = T;
+  }
+  const fixed = [main, ...parts].some(n => current.orders[n] && current.orders[n].ts.fixed);
+  $("oJoin").hidden = !parts.length;
+  $("oJoin").disabled = fixed;
+  $("oJoin").textContent = `Join the parts back into ${main}`;
+  $("oSplitHint").textContent = can
+    ? `Only for a trial whose searches run at different times, each with its own running order. Each part gets the same teams and the same numbers as ${main}, and you choose which searches are in each part in Trial Documents. ${main} itself stays, for the certificates and the results sheet.`
+    : `${main} is split into ${list(parts)}. Every part has the same teams and numbers as ${main}; late entries, withdrawals and corrections go on every part. Move teams, start part-way through or add break lines on each part separately. ${main} itself is used for the certificates and the results sheet.` +
+      (fixed ? " The numbers are fixed (the catalogue running orders have been downloaded), so the parts can't be joined back now." : "");
+}
+/* Put the order page back after the file has been changed (split or joined), on the given tab. */
+async function reopenOrder(tab, msg) {
+  current.orders = null;
+  await resume(current.wb, current.baseName, current.fileLabel || current.baseName);
+  if (current.read && (!$("update").hidden || !$("jobs").hidden)) { current.orderTab = tab; openOrder(); renderOrderSel(msg); }
+}
+$("oSplit").addEventListener("click", async () => {
+  const T = current.orderTab, o = current.orders[T], n = Number($("oParts").value);
+  if (Object.values(current.orders).some(orderChanged)) return renderOrderSel("Save running order first, then split the trial.");
+  const { wb, settings, read } = current;
+  const names = partNames(T, n);
+  const taken = names.filter(x => wb.getWorksheet(x));
+  if (taken.length) return renderOrderSel(`There's already a tab called ${list(taken)}, so ${T} can't be split.`);
+  const btn = $("oSplit"); btn.disabled = true;
+  try {
+    const byId = new Map(read.entries.map(e => [e.id, e]));
+    const t = current.tabs.find(x => x.name === T) || {};
+    const ids = idsOf(o), nums = numsOf(o);
+    const ro = settings.runOrder = settings.runOrder || { tabs: {} };
+    ro.tabs = ro.tabs || {};
+    const mainTs = ro.tabs[T] = { ...(ro.tabs[T] || {}), nums: { ...((ro.tabs[T] || {}).nums || {}), ...Object.fromEntries(ids.map((id, i) => [id, nums[i]])) } };
+    settings.tabs = settings.tabs || {};
+    names.forEach(name => {
+      writeTrialRows(newTrialTab(wb, name), ids.map(id => ({ id, values: byId.get(id).values, isNew: false })), t.hasPhone === false ? V51_HEADERS : TRIAL_HEADERS);
+      settings.tabs[name] = { trial: o.trial, madeBy: TOOL.name, part: T, changed: stamp() };
+      ro.tabs[name] = { nums: { ...mainTs.nums }, partOf: T, ...(mainTs.first ? { first: mainTs.first } : {}) };
+    });
+    settings.steps.push(step(`${T} split into ${list(names)}`));
+    await writeSettings(wb, settings);
+    await reopenOrder(names[0], `${T} is split into ${list(names)}, each with the same teams, order and numbers as ${T}. Change each part's order here, then save. In Trial Documents, choose which searches are in each part.`);
+  } catch (err) { showStop(`${T} couldn't be split`, [{ type: "stop", text: String(err.message || err), fix: "Drop the file in again and try once more. If it happens again, go back to your most recent downloaded copy." }]); }
+  finally { btn.disabled = false; }
+});
+$("oJoin").addEventListener("click", async () => {
+  const T = current.orderTab, main = current.orders[T].ts.partOf || T, parts = partsOf(main);
+  if (Object.values(current.orders).some(orderChanged)) return renderOrderSel("Save running order first, then join the parts.");
+  if (current.joinArmed !== main) {
+    current.joinArmed = main;
+    return renderOrderSel(`This deletes ${list(parts)}, with their orders and break lines; ${main} is kept as it is. Choose Join the parts back into ${main} again to go ahead.`);
+  }
+  current.joinArmed = "";
+  const { wb, settings } = current;
+  try {
+    parts.forEach(n => { const ws = wb.getWorksheet(n); if (ws) wb.removeWorksheet(ws.id); delete (settings.tabs || {})[n]; delete ((settings.runOrder || {}).tabs || {})[n]; });
+    settings.steps.push(step(`${list(parts)} joined back into ${main}`));
+    await writeSettings(wb, settings);
+    await reopenOrder(main, `${list(parts)} deleted: ${main} is one trial again.`);
+  } catch (err) { showStop("The parts couldn't be joined", [{ type: "stop", text: String(err.message || err), fix: "Drop the file in again and try once more." }]); }
+});
 $("openOrder").addEventListener("click", openOrder);
 $("resultOrder").addEventListener("click", async () => {
   if (!current || !current.wb) return;
   await resume(current.wb, current.baseName, current.fileLabel || current.baseName);
   if (current.read && (!$("update").hidden || !$("jobs").hidden)) openOrder();
 });
-$("orderTab").addEventListener("change", e => { current.orderTab = e.target.value; current.renumberArmed = ""; renderOrder(); });
+$("orderTab").addEventListener("change", e => { current.orderTab = e.target.value; current.renumberArmed = current.joinArmed = ""; renderOrder(); });
 [["oTop", "top"], ["oUp", "up"], ["oDown", "down"], ["oBottom", "bottom"], ["oPlaceGo", "to"]].forEach(([id, how]) => $(id).addEventListener("click", () => doMove(how)));
 $("oPlace").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doMove("to"); } });
 $("oStartAt").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("oStartGo").click(); } });
@@ -3254,10 +3362,11 @@ $("oShuffle").addEventListener("click", () => {
     if (!s.ts.fixed && !w.ts.fixed) numberPair(S, W, firstNumber(s.ts));
     return afterChange(`${S} and ${W} shuffled into a new random order together: teams entered in both run in the same order${s.ts.fixed || w.ts.fixed ? "" : " and are numbered again"}. Choose Undo to go back, or Save running order to keep it.`);
   }
-  pushUndo(o);
+  pushUndo(o, [T, ...partsOf(T)]);
   setTeams(o, shuffle(teamKeys(o), rand32));
-  if (!o.ts.fixed) delete o.ts.nums;
-  afterChange(`Shuffled into a new random order${o.ts.fixed ? ". Teams keep their fixed numbers" : ", numbered from the top again"}. Choose Undo to go back, or Save running order to keep it.`);
+  if (!o.ts.fixed && !o.ts.partOf) delete o.ts.nums;
+  if (partsOf(T).length && !o.ts.fixed) syncPartsFrom(T);
+  afterChange(`Shuffled into a new random order${o.ts.fixed || o.ts.partOf ? ". Teams keep their numbers" : partsOf(T).length ? ", numbered from the top again (on every part too)" : ", numbered from the top again"}. Choose Undo to go back, or Save running order to keep it.`);
 });
 $("oReset").addEventListener("click", () => {
   const o = current.orders[current.orderTab];

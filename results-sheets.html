@@ -968,7 +968,9 @@ function readTrial(wb) {
   if (!docs) throw new Error("Trial Documents hasn't saved its settings into this file yet.|Open it in Trial Documents, choose your organisation, fill in each class's date, venue, Trial # and judges, then choose Save progress. Drop the file that downloads here.");
   const skip = new Set([settings.sourceTab, MASTER, SETTINGS_TAB].map(s => String(s || "").toLowerCase()));
   // "<trial> Waitlist" and "<trial> Ballot" tabs (from a ballot in Trial Lists) are never classes: waitlisted dogs aren't in the trial.
-  const classes = wb.sheets.filter(s => !skip.has(s.name.toLowerCase()) && !/\s(Waitlist|Ballot)$/i.test(s.name.trim()) && (s.rows[0] || []).some(h => lower(h) === "entry id")).map(s => {
+  // Parts of a split trial (NWAdv1-a …, made in Trial Lists) aren't classes: the results sheet is for the whole trial.
+  const parts = new Set(Object.entries((settings.runOrder || {}).tabs || {}).filter(([, t]) => t && t.partOf).map(([n]) => n.toLowerCase()));
+  const classes = wb.sheets.filter(s => !skip.has(s.name.toLowerCase()) && !parts.has(s.name.toLowerCase()) && !/\s(Waitlist|Ballot)$/i.test(s.name.trim()) && (s.rows[0] || []).some(h => lower(h) === "entry id")).map(s => {
     const cls = ((settings.tabs || {})[s.name] || {}).trial || s.name;
     const own = (docs.tabs || {})[s.name] || {}, main = (docs.tabs || {})[cls] || {};
     const pick = k => !isBlank(own[k]) ? own[k] : (main[k] ?? "");

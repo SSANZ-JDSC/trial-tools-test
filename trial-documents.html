@@ -189,6 +189,8 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 .page th { font-weight: 700; }
 .page th small { display: block; font-size: 9px; font-weight: 400; }
 .page tr.react td { color: #000; font-weight: 700; background: #FFFF00; }
+.part-searches { display: grid; gap: 6px; margin-top: 6px; }
+.part-searches .chk { display: flex; gap: 8px; align-items: center; font-size: 15px; }
 .page tr.brkrow td { background: #E7E7E7; font-weight: 700; font-style: italic; text-align: center; }
 .page tr.nophoto td { font-weight: 700; }
 .page tr td.banner { color: #fff; background: #000; font-weight: 700; }
@@ -646,6 +648,7 @@ header .lede { max-width: none; text-wrap: pretty; }
       <div>
         <p>Each team's number comes from <b>Trial Lists</b> and is the same on every document. Buried Hides Sand and Water teams entered in both have the same number on both, so the results room can match their sheets. The numbers are fixed when you first download the catalogue running orders: after that a withdrawal leaves a gap and a late entry gets the next unused number.</p>
         <p>Break lines added in Trial Lists, such as “Judge's break (15 minutes)”, print on the catalogue running orders, callboards, time stewards' and judges' sheets.</p>
+        <p><b>A trial split into parts</b> in Trial Lists (e.g. NWAdv1-a and NWAdv1-b): enter the searches, judges and hides once, on the trial's own tab, then tick which searches are in each part. The parts print the running orders, callboards, time stewards', judges' and judging sheets, each in its own order; the trial's own tab prints the certificates and is used for the results sheet.</p>
       </div>
     </details>
     <details>
@@ -2192,7 +2195,10 @@ function scoreSets(classes, opts) {
     if (!c.date) problems.push(`${c.name}: choose the date.`);
     const spares = SPARE_RE.test(String(c.spares ?? "")) ? Number(c.spares) : null;
     if (spares == null) problems.push(`${c.name}: choose how many spare sheets to print (0–${SCORE_SETTINGS.maxSpares}).`);
-    if (sheet.hides === "operator" && sheet.hideSplit) {
+    if (sheet.hides === "operator" && c.part) {
+      // A part has some of the trial's searches: the hides are checked on the trial as a whole (step 2).
+      if (c.copies.some(k => !(Number(k.hides) > 0))) problems.push(`${c.name}: choose the number of hides for every search (on ${c.part} in step 2).`);
+    } else if (sheet.hides === "operator" && sheet.hideSplit) {
       const got = c.copies.map(k => Number(k.hides) || 0);
       const want = [...sheet.hideSplit].sort((a, b) => b - a).join(",");
       if (c.copies.length !== sheet.hideSplit.length) problems.push(`${c.name}: set up ${sheet.hideSplit.length} searches (Standard searches does this).`);
@@ -2968,7 +2974,8 @@ function readTrialTab(name, rows, trialNames, entries) {
   });
   // Which trial is this tab for? Its own name, a name it starts with ("NWAdv1 Sat plan"), else the trial most of its dogs are in.
   const exact = trialNames.find(t => t.toLowerCase() === name.toLowerCase());
-  const prefix = trialNames.filter(t => name.toLowerCase().startsWith(t.toLowerCase() + " ")).sort((a, b) => b.length - a.length)[0];
+  // "NWAdv1 Sat plan", or a part of a split trial: "NWAdv1-a"
+  const prefix = trialNames.filter(t => [" ", "-"].some(c => name.toLowerCase().startsWith(t.toLowerCase() + c))).sort((a, b) => b.length - a.length)[0];
   let trial = exact || prefix;
   if (!trial && out.rows.length) {
     const byId = new Map(entries.map(e => [e.id, e]));
@@ -3403,6 +3410,11 @@ const newCopy = doc => ({ mode: doc.judgeField ? "choose" : "none", text: "", ju
 /* Copies are kept per document, or per copyGroup when documents share them (Judges + Time stewards + Score sheets). */
 function copiesOf(tab, doc) {
   const key = doc.copyGroup || doc.id;
+  // A part of a split trial runs some of its trial's searches: the same search objects, so they're entered once.
+  if (tab.partOf && key === "judging" && state) {
+    const main = state.tabs.find(t => t.name === tab.partOf);
+    if (main) { const all = copiesOf(main, doc); return (tab.partSearches || []).filter(k => k < all.length).sort((a, b) => a - b).map(k => all[k]); }
+  }
   // Judges, Time stewards and judging sheets start with the usual searches for the class
   // (Nosework: one per element, plus a fifth for the organisation to choose at Excellent).
   if (!tab.copies[key]) tab.copies[key] = doc.copyGroup === "judging" && scoreClass(tab.cls) ? standardSearches(tab.cls, []) : [newCopy(doc)];
@@ -3482,6 +3494,19 @@ async function lockSheet1(ws) {
   catch (err) { await ws.protect("", {}); }
 }
 
+/* ---------- A Nosework trial split into parts (in Trial Lists) ----------
+   The parts (NWAdv1-a, NWAdv1-b …) have the same teams and numbers as the trial's own tab, each with its own order.
+   Each part runs some of the trial's searches (chosen in step 2; the elements, judges and hides are entered once,
+   on the trial's own tab). The parts print the running orders, callboards, time stewards', judges' and judging
+   sheets; the trial's own tab prints the certificates and certificate list, and is used for the results sheet. */
+const isSplitMain = (tab, tabs) => tabs.some(t => t.partOf === tab.name);
+const CERT_DOCS = new Set(["certificate", "certlist"]);
+function docAllows(doc, tab, tabs = (state && state.tabs) || []) {
+  if (tab.partOf) return !CERT_DOCS.has(doc.id) && !isCert(doc);
+  if (isSplitMain(tab, tabs)) return CERT_DOCS.has(doc.id) || isCert(doc);
+  return true;
+}
+
 /* sheets: [[name, rows]], first one (the entries) left out. */
 function loadSheets(sheets, baseName, isExample, classOf = n => n, extras = {}) {
   const list = sheets.slice(1);
@@ -3500,9 +3525,13 @@ function loadSheets(sheets, baseName, isExample, classOf = n => n, extras = {}) 
     });
     const p = parseClass(classes[i]);
     const ids = (tables.catalogue || Object.values(tables)[0]).rows.map(r => r.id).filter(Boolean);
-    return { name, cls: classes[i], level: levels[i], date: "", session: "", venue: "", trialNo: "", spares: "", include, tables, type: p ? p.typeCode : "", copies: {}, defaultPos: 0,
-      ids, breaks: (runTabs[name] || {}).breaks || [] };
+    const partOf = (runTabs[name] || {}).partOf || "";
+    const level = partOf ? `${levels[i]} part ${name.slice(-1).toUpperCase()}` : levels[i];
+    return { name, cls: classes[i], level, date: "", session: "", venue: "", trialNo: "", spares: "", include, tables, type: p ? p.typeCode : "", copies: {}, defaultPos: 0,
+      ids, breaks: (runTabs[name] || {}).breaks || [], partOf, partSearches: [] };
   });
+  // A trial split into parts: the parts print the running orders, callboards and search sheets; the trial's own tab the certificates.
+  tabs.forEach(t => DOCUMENTS.forEach(d => { if (!docAllows(d, t, tabs)) t.include[d.id] = false; }));
   defaultOrder(classes).forEach((idx, pos) => { tabs[idx].defaultPos = pos; });
   tabs.sort((a, b) => a.defaultPos - b.defaultPos);
   state = { baseName, tabs, isExample };
@@ -3632,6 +3661,11 @@ function tabGaps(tab) {
   if (!String(tab.level || "").trim()) gaps.push("level");
   if (!tab.date) gaps.push("date");
   if (!String(tab.venue || "").trim()) gaps.push("venue");
+  if (tab.partOf) {
+    // A part: which of its trial's searches it runs (the searches themselves are entered on the trial's tab).
+    if (!(tab.partSearches || []).length) gaps.push(`the searches in this part (tick them)`);
+    return gaps;
+  }
   if (tab.name === tab.cls && !cleanCode(tab.trialNo)) gaps.push("Trial #");
   const doc = detailDoc(tab), sc = isPdf(doc) ? scoreClass(tab.cls) : null;
   const searches = copiesOf(tab, doc), fixed = fixedElementOf(tab);
@@ -3640,6 +3674,14 @@ function tabGaps(tab) {
   const nameOf = k => { const c = searches[k - 1] || {}; return fixed || c.text || (searches.length === 5 && k === 5 ? "the 5th search" : `search ${k}`); };
   const nums = a => { const n = a.map(nameOf); return n.length === searches.length && n.length > 1 ? "every search" : listWords(n); };
   if (noEl.length) gaps.push(`element for ${nums(noEl)}`);
+  const parts = state.tabs.filter(t => t.partOf === tab.name);
+  if (parts.length) {
+    // Every search runs in exactly one part.
+    const inParts = searches.map((c, k) => parts.filter(p => (p.partSearches || []).includes(k)).length);
+    const none = inParts.map((n, k) => n ? 0 : k + 1).filter(Boolean), twice = inParts.map((n, k) => n > 1 ? k + 1 : 0).filter(Boolean);
+    if (none.length) gaps.push(`a part for ${nums(none)}`);
+    if (twice.length) gaps.push(`only one part for ${nums(twice)}`);
+  }
   if (noJudge.length) gaps.push(`judge for ${nums(noJudge)}`);
   if (sc && sc.sheet.hides === "operator") {
     const noHides = searches.map((c, k) => c.hides ? 0 : k + 1).filter(Boolean);
@@ -3735,16 +3777,16 @@ function renderDetails() {
     const li = el("li", { class: "card" },
       el("div", { class: "card-top" },
         el("span", { class: "tabname", text: tab.name }),
-        el("span", { class: "count", text: `${n} ${n === 1 ? "team" : "teams"}${tab.name !== tab.cls ? ` · your copy of ${tab.cls}` : ""}` })),
+        el("span", { class: "count", text: `${n} ${n === 1 ? "team" : "teams"}${tab.partOf ? ` · part of ${tab.partOf}` : tab.name !== tab.cls ? ` · your copy of ${tab.cls}` : ""}` })),
       el("div", { class: "fields" },
         el("label", { class: "field", for: id + "l" }, el("span", { text: "Level" }), level),
         el("label", { class: "field", for: id + "d" }, el("span", {}, "Date ", dayOut), date),
         el("label", { class: "field", for: id + "s" }, el("span", { text: "Session (optional)" }), session),
         el("label", { class: "field venue", for: id + "v" }, el("span", { text: "Venue" }), venue),
-        el("label", { class: "field", for: id + "t" }, el("span", { text: tab.name === tab.cls ? "Trial #" : "Trial # (optional for a copy)" }), trialNo),
-        trialWarn,
+        tab.partOf ? null : el("label", { class: "field", for: id + "t" }, el("span", { text: tab.name === tab.cls ? "Trial #" : "Trial # (optional for a copy)" }), trialNo),
+        tab.partOf ? null : trialWarn,
         titleOut),
-      copiesBlock(tab, id, detailDoc(tab), true),
+      tab.partOf ? partSearchesBlock(tab, id, showGaps) : copiesBlock(tab, id, detailDoc(tab), true),
       gapsOut);
     cardRefreshers.set(tab, () => { date.value = tab.date || ""; venue.value = tab.venue || ""; refresh(); });
     ol.append(li);
@@ -3780,10 +3822,13 @@ function renderCards() {
     const t = tab.tables[doc.id], n = t.rows.length;
     const on = tab.include[doc.id];
     const noSheet = (isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls));
-    const disabled = !t.usable || !n || noSheet;
+    const notHere = !docAllows(doc, tab);
+    const disabled = !t.usable || !n || noSheet || notHere;
     if (disabled && !TRIAL_TAB.test(tab.cls)) return;   // tabs that are never printed (Emails, Paid…) aren't listed
     const id = "k" + i;
     const notes = [];
+    if (notHere) notes.push(tab.partOf ? `Part of ${tab.partOf}: certificates are printed from ${tab.partOf}.`
+      : `Split into parts (${state.tabs.filter(x => x.partOf === tab.name).map(x => x.name).join(", ")}): print this from the parts.`);
     if (!t.usable) notes.push("This tab doesn't have the columns needed (Handler, Dog Pet Name…).");
     else if (!n) notes.push("No entries on this tab.");
     else if (noSheet && isCert(doc)) notes.push("Not a class tab, so it has no certificates.");
@@ -3811,7 +3856,7 @@ function renderCards() {
   $("resetOrder").hidden = !state.customOrder;
   // Quick ticks: everything, nothing, or just one level (e.g. all the Advanced classes together).
   const qt = $("quickTicks"); qt.textContent = "";
-  const can = listed.filter(tab => { const t = tab.tables[doc.id]; return t.usable && t.rows.length && !((isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls))); });
+  const can = listed.filter(tab => { const t = tab.tables[doc.id]; return t.usable && t.rows.length && docAllows(doc, tab) && !((isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls))); });
   const setTicks = fn => { can.forEach(tab => { tab.include[doc.id] = fn(tab); }); renderCards(); renderPreview(); };
   const levelOf = tab => String(tab.level || "").replace(/\s+\d+$/, "").trim();
   const levels = [...new Set(can.map(levelOf).filter(Boolean))];
@@ -3836,6 +3881,29 @@ function venueFromDay(tab) {
   if (tab.venue || !tab.date) return;
   const other = state.tabs.find(t => t !== tab && t.date === tab.date && t.venue);
   if (other) { tab.venue = other.venue; setVenueBox(tab); }
+}
+
+/* Step 2 for a part of a split trial: tick which of the trial's searches run in this part. */
+function partSearchesBlock(tab, id, changed) {
+  const main = state.tabs.find(t => t.name === tab.partOf);
+  const all = main ? copiesOf(main, detailDoc(main)) : [], fixed = main ? fixedElementOf(main) : "";
+  const others = state.tabs.filter(t => t.partOf === tab.partOf && t !== tab);
+  const boxes = all.map((c, k) => {
+    const elsewhere = others.filter(o => (o.partSearches || []).includes(k)).map(o => o.name);
+    const name = `${fixed || c.text || (all.length === 5 && k === 4 ? "5th search" : `Search ${k + 1}`)}${c.judge ? ` – ${c.judge}` : ""}`;
+    return el("label", { class: "chk" },
+      el("input", { type: "checkbox", id: `${id}ps${k}`, checked: (tab.partSearches || []).includes(k), onchange: e => {
+        const set = new Set(tab.partSearches || []);
+        if (e.target.checked) set.add(k); else set.delete(k);
+        tab.partSearches = [...set].sort((a, b) => a - b);
+        markDirty(); renderDetails(); renderPreview(); changed && changed();
+      } }),
+      el("span", { text: name + (elsewhere.length ? ` (also ticked on ${elsewhere.join(", ")})` : "") }));
+  });
+  return el("div", { class: "copies" },
+    el("p", { class: "copies-title", text: "Searches in this part" }),
+    el("p", { class: "card-note", text: `Tick the searches that run in this part. The elements${main && scoreClass(main.cls) && scoreClass(main.cls).sheet.hides === "operator" ? ", judges and hides" : " and judges"} are entered on ${tab.partOf}.` }),
+    all.length ? el("div", { class: "part-searches" }, boxes) : el("p", { class: "card-note", text: `Enter ${tab.partOf}'s searches first.` }));
 }
 
 /* Copies and element lines (callboards, judges, time stewards, score sheets). */
@@ -4081,7 +4149,7 @@ function listedTabs() { return printOrder(state.tabs).filter(tab => TRIAL_TAB.te
 function chosen() {
   if (!state) return [];
   const doc = curDoc();
-  return printOrder(state.tabs.filter(t => t.include[doc.id] && t.tables[doc.id].usable && t.tables[doc.id].rows.length && (!isPdf(doc) || scoreClass(t.cls)) && (!isCert(doc) || certCard(t.cls))));
+  return printOrder(state.tabs.filter(t => t.include[doc.id] && docAllows(doc, t) && t.tables[doc.id].usable && t.tables[doc.id].rows.length && (!isPdf(doc) || scoreClass(t.cls)) && (!isCert(doc) || certCard(t.cls))));
 }
 /* Print order: by date, then session (AM before PM), then the usual order of levels (Nosework, then Buried Hides;
    Novice → Premium; trial 1 before trial 2), until the user moves a class with ▲ ▼ (owner, Dec 2026). */
@@ -4128,7 +4196,7 @@ function missingElements(doc) {
 /* Score sheets for the ticked classes: { sets, problems }. */
 function currentScore() {
   const doc = curDoc();
-  const classes = chosen().map(tab => ({ name: tab.name, cls: tab.cls, date: tab.date, spares: tab.spares, rows: tab.tables[doc.id].rows, copies: copiesOf(tab, doc) }));
+  const classes = chosen().map(tab => ({ name: tab.name, cls: tab.cls, date: tab.date, spares: tab.spares, rows: tab.tables[doc.id].rows, copies: copiesOf(tab, doc), part: tab.partOf }));
   return scoreSets(classes, { host: look.host });
 }
 
@@ -4604,7 +4672,7 @@ const shortName = () => (state && state.settings && cleanShortName(state.setting
 const docVersion = () => state && state.settings ? Number(state.settings.version) || 0 : 0;
 const docName = (what, ext) => fileNameFor(shortName(), what, docVersion(), ext);
 const docTitle = what => `${shortName()} ${what}`;
-const DOCS_TOOL = { name: "Trial Documents", version: "3.3" };
+const DOCS_TOOL = { name: "Trial Documents", version: "3.4" };
 const DAMAGE_NOTE = "This file may have been changed by a program other than Excel. Some trial information could be missing or altered. Apple Numbers or Google Sheets are the most common causes.";
 const DOC_WORDS = { catalogue: "running order", callboard: "callboard", timekeeper: "time stewards' sheets", judge: "judges' sheets", scoresheet: "judging sheets", certificate: "certificates" };
 let dirty = false, quiet = false;
@@ -4828,9 +4896,10 @@ function b64ToBytes(b64) { const bin = atob(b64), b = new Uint8Array(bin.length)
 function assignTab(t, s) {
   ["level", "date", "session", "venue", "trialNo", "spares"].forEach(k => { if (s[k] != null) t[k] = s[k]; });
   if (s.include) Object.keys(t.include).forEach(k => {
-    if (k in s.include) t.include[k] = !!s.include[k] && t.tables[k].usable && t.tables[k].rows.length > 0 && (!isPdf(docOf(k)) || !!scoreClass(t.cls));
+    if (k in s.include) t.include[k] = !!s.include[k] && t.tables[k].usable && t.tables[k].rows.length > 0 && (!isPdf(docOf(k)) || !!scoreClass(t.cls)) && docAllows(docOf(k), t);
   });
   if (s.copies) t.copies = JSON.parse(JSON.stringify(s.copies));
+  if (Array.isArray(s.partSearches)) t.partSearches = s.partSearches.map(Number).filter(n => n >= 0);
   // Saved before searches were filled in for you: a single untouched search gets the usual ones.
   const j = t.copies.judging;
   if (Array.isArray(j) && j.length === 1 && scoreClass(t.cls) && !["text", "judge", "hides", "time"].some(k => String(j[0][k] || "").trim()))
@@ -4877,7 +4946,7 @@ function collectSettings() {
       org: look.org,
       logo: look.logo ? { b64: bytesToB64(look.logo.bytes), type: look.logo.type, width: look.logo.width, height: look.logo.height } : null },
     order: state.tabs.map(t => t.name),
-    tabs: Object.fromEntries(state.tabs.map(t => [t.name, { level: t.level, date: t.date, session: t.session, venue: t.venue, trialNo: t.trialNo, spares: t.spares, include: t.include, copies: t.copies }])),
+    tabs: Object.fromEntries(state.tabs.map(t => [t.name, { level: t.level, date: t.date, session: t.session, venue: t.venue, trialNo: t.trialNo, spares: t.spares, include: t.include, copies: t.copies, ...(t.partOf ? { partSearches: t.partSearches } : {}) }])),
     made: state.made || {},
   };
 }
