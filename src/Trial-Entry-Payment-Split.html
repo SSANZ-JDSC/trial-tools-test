@@ -109,6 +109,7 @@ tr:last-child td { border-bottom: 0; }
 .help h3 { font-family: var(--font-display); font-size: 17px; margin: 0; }
 .help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); max-width: 66ch; }
 .help li b { color: var(--ink); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -117,77 +118,179 @@ tr:last-child td { border-bottom: 0; }
 <div class="wrap">
   <header>
     <p class="eyebrow">SSANZ trial tools</p>
-    <h1>Trial Entry Payment Split</h1>
-    <p class="lede">Drop in a trial entries download. You get the same spreadsheet back with three new tabs, <code>Paid</code>, <code>Part Paid</code> and <code>Not Paid</code>, each holding the full entry rows for that group.</p>
+    <h1>Payment Split</h1>
+    <p class="lede">Use this page to split your entries into Paid, Part Paid and Not Paid.</p>
   </header>
 
-  <label class="drop" id="drop" for="file" tabindex="0">
-    <strong>Drop your entries file here</strong>
-    <span>or click to choose · Excel (.xlsx) or CSV</span>
-    <input type="file" id="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  </label>
+  <ol class="steps" id="steps" aria-label="Steps on this page">
+    <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Drop in your entries file</span></li>
+    <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="num">Step 2</span><span class="what">Check who still owes</span></li>
+    <li data-step="3"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="num">Step 3</span><span class="what">Save your file</span></li>
+  </ol>
+  <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
 
-  <p class="status" id="status" hidden></p>
-
-  <section class="picker" id="picker" hidden aria-live="polite">
-    <h2>Which tab should I use?</h2>
-    <p class="note" id="pickerNote">More than one tab has an “Amount Due” column.</p>
-    <div class="picker-list" id="pickerList"></div>
+  <section class="stepcard" id="step1">
+    <div class="stephead"><span class="badge">1</span><div><h2>Drop in your entries file</h2><p class="hint">Use the trial entries download from the SSANZ website (Excel .xlsx or .csv). Drag the file onto the box below, or click the box to find it.</p></div></div>
+    <div class="stepbody">
+      <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+      <label class="drop" id="drop" for="file" tabindex="0">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+        <strong id="dropTitle">Drop your entries file here</strong>
+        <span id="dropSub">or click to choose · Excel (.xlsx) or CSV</span>
+        <input type="file" id="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </label>
+      </div>
+      <p class="status" id="status" hidden></p>
+      <div class="act" id="picker" hidden><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required: choose a tab</p>
+      <section class="picker" aria-live="polite">
+        <h2>Which tab should I use?</h2>
+        <p class="note" id="pickerNote">More than one tab has an “Amount Due” column.</p>
+        <div class="picker-list" id="pickerList"></div>
+      </section>
+      </div>
+    </div>
   </section>
 
-  <section class="result" id="result" aria-live="polite">
-    <div class="result-head">
-      <h2 id="resultTitle">Example result</h2>
-      <span class="tag" id="resultTag">Example data</span>
+  <section class="stepcard locked" id="step2" aria-live="polite">
+    <div class="stephead"><span class="badge">2</span><div><h2>Check who still owes</h2></div></div>
+    <p class="waiting">Do step 1 first.</p>
+    <div class="stepbody out" id="result">
+      <p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>Result</p>
+      <p class="file" id="fileName"></p>
+      <div class="stats">
+        <div class="stat"><b id="sRows">0</b><span>entries read</span></div>
+        <div class="stat key"><b id="sPaid">0</b><span>paid</span></div>
+        <div class="stat"><b id="sPart">0</b><span>part paid</span></div>
+        <div class="stat owe"><b id="sNone">0</b><span>not paid</span></div>
+      </div>
+      <p class="owing" id="owing"></p>
+      <div class="table-box">
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>Dog</th><th class="m">Paid</th><th class="m">Due</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="empty" id="noneOwing" hidden>Everyone has paid in full.</p>
+      </div>
     </div>
-    <p class="file" id="fileName"></p>
+  </section>
 
-    <div class="stats">
-      <div class="stat"><b id="sRows">0</b><span>entries read</span></div>
-      <div class="stat key"><b id="sPaid">0</b><span>paid</span></div>
-      <div class="stat"><b id="sPart">0</b><span>part paid</span></div>
-      <div class="stat owe"><b id="sNone">0</b><span>not paid</span></div>
-    </div>
-    <p class="owing" id="owing"></p>
-
-    <div class="namebox" id="nameBox" hidden>
-      <label for="shortName"><span>Start of the file name · e.g. Nov 26, or Nov 26 Taupō</span><input type="text" id="shortName" maxlength="40" autocomplete="off" spellcheck="false"></label>
-      <p class="note" id="namePreview"></p>
-    </div>
-
-    <div class="actions">
-      <button class="primary" id="download" type="button" disabled>Download spreadsheet with payment tabs</button>
-    </div>
-    <p class="note" id="actionNote">Drop a file to enable the download.</p>
-
-    <h3 class="sub">Still owing</h3>
-    <div class="table-box">
-      <table>
-        <thead><tr><th>#</th><th>Name</th><th>Dog</th><th class="m">Paid</th><th class="m">Due</th><th>Status</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p class="empty" id="noneOwing" hidden>Everyone has paid in full.</p>
+  <section class="stepcard locked" id="step3">
+    <div class="stephead"><span class="badge">3</span><div><h2>Save your file</h2><p class="hint">Choose what to do next.</p></div></div>
+    <p class="waiting">Do step 1 first.</p>
+    <div class="stepbody">
+      <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+      <div class="namebox" id="nameBox" hidden>
+        <label for="shortName"><span>Start of the file name · e.g. Nov 26, or Nov 26 Taupō</span><input type="text" id="shortName" maxlength="40" autocomplete="off" spellcheck="false"></label>
+        <p class="note" id="namePreview"></p>
+      </div>
+      <div class="tiles">
+        <button class="tile go" id="goNext" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg><span><b>Next step: Create email lists</b><small>Your file goes straight into Email List. You save it there.</small></span></button>
+        <button class="tile" id="goMenu" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span><b>Save and go back to the home page</b><small>Your file is saved to your Downloads folder.</small></span></button>
+      </div>
+      <p class="actions-sub"><button class="linkish" id="saveStay" type="button" disabled>Save a copy to Downloads and stay on this page</button></p>
+      </div>
+      <p class="note" id="actionNote"></p>
     </div>
   </section>
 
   <section class="help">
-    <h3>Good to know</h3>
-    <ul>
-      <li><b>How “paid” is decided:</b> an entry with nothing in <code>Amount Due</code> (zero or less) is Paid. If it still owes money and something has been paid, it's Part Paid. If nothing has been paid, it's Not Paid.</li>
-      <li><b>Blank Amount Due?</b> The tool works it out as Total Cost minus Paid. If it can't, the entry goes in Not Paid so it gets checked, and you'll see a note above.</li>
-      <li><b>Run this before the Email List tool</b> if you want to email just the people who owe. Drop the downloaded file into the Email List tool and pick the <code>Not Paid</code> or <code>Part Paid</code> tab when it asks.</li>
-      <li><b>Using Google Sheets?</b> In your sheet choose File → Download → Microsoft Excel (.xlsx), drop that file here, then open the result in Google Sheets with File → Import.</li>
-      <li><b>Several tabs?</b> The tool finds the tab with the “Amount Due” column. If more than one tab has it, you'll be asked which to use. All your tabs come back in the download.</li>
-      <li><b>File names:</b> the download is named like <code>Nov 26 Payments Version 01 (12 Nov)</code>. Type the start of the name before downloading (it starts as this month). Drop a Payments file in again and the next download is Version 02, and so on: always use the highest version number, unless you want to go back to an earlier copy.</li>
-      <li><b>Running it again</b> on a file that already has these tabs replaces them rather than adding more.</li>
-      <li>The file never leaves your computer. All the work happens in this page.</li>
-    </ul>
+    <h3>Help</h3>
+    <details>
+      <summary>See an example of what you'll get</summary>
+      <div><p>Made-up entries, to show what step 2 looks like.</p><div class="example-view" id="exampleBox"></div></div>
+    </details>
+    <details>
+      <summary>How is “paid” decided?</summary>
+      <div>
+        <p><b>Paid:</b> nothing left in <code>Amount Due</code> (zero or less).<br><b>Part Paid:</b> still owes money, but something has been paid.<br><b>Not Paid:</b> owes money and nothing has been paid.</p>
+        <p>If Amount Due is blank, the tool works it out as Total Cost minus Paid. If it can't, the entry goes in Not Paid so you can check it.</p>
+      </div>
+    </details>
+    <details>
+      <summary>File names and version numbers</summary>
+      <div><p>Your file is saved with a name like <code>Nov 26 Payments Version 01 (12 Nov)</code>. Each time you save it again, the version number goes up by one. Always use the highest version number, unless you want to go back to an earlier copy.</p></div>
+    </details>
   </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
+/* ---------- Hand-over between steps: Payment Split → Email List, Trial Lists ⇄ Trial Documents → Results Sheets ----------
+   Keep this block identical in payment-split, email-list, trial-lists, trial-documents and results-sheets.
+   "Continue" downloads the spreadsheet as usual (the backup to keep), then opens the next step in the
+   same browser tab. A page can't keep anything in memory when it's replaced, so the spreadsheet waits
+   in this tab's sessionStorage for the moment of the switch. The next page reads it and deletes it at
+   once. It's never sent anywhere and other tabs can't see it. Anything left over (for example if the
+   next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
+const HANDOVER = (() => {
+  const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
+  const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const toB64 = buf => {
+    const u = new Uint8Array(buf); let s = "";
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const fromB64 = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const store = () => { try { return window.sessionStorage; } catch (e) { return null; } };
+  const clear = () => { const st = store(); try { if (st) st.removeItem(KEY); } catch (e) { /* nothing to clear */ } };
+  // Throw away anything left over and too old, before doing anything else.
+  (() => { const st = store(); if (!st) return; try { const o = JSON.parse(st.getItem(KEY) || "null"); if (o && !(Date.now() - o.at < MAX_AGE_MS)) clear(); } catch (e) { clear(); } })();
+
+  /* Hand the spreadsheet to another step and replace this page with it.
+     buf: the .xlsx bytes; name: its file name; to: "lists" | "documents" | "results";
+     downloaded: true when the same file has just been downloaded (the wait lets the download start first). */
+  function send(buf, name, to, from, downloaded) {
+    const page = PAGES[to]; if (!page) return;
+    const st = store();
+    let ok = false;
+    if (st) {
+      try { st.setItem(KEY, JSON.stringify({ at: Date.now(), name, from, downloaded: !!downloaded, b64: toB64(buf) })); ok = true; }
+      catch (e) { ok = false; }
+    }
+    // Too big, or the browser blocks storage: open the next step anyway and say which file to drop in.
+    if (!ok && st) { try { st.setItem(KEY, JSON.stringify({ at: Date.now(), name, from, downloaded: !!downloaded, failed: true })); } catch (e) { /* nothing more to do */ } }
+    setTimeout(() => { window.location.href = page[0]; }, downloaded ? 1200 : 0);
+  }
+
+  /* On arrival: returns { file, from, downloaded } (file is null if the hand-over didn't work), or null if nothing was handed over. */
+  function take() {
+    const st = store(); if (!st) return null;
+    let o = null;
+    try { o = JSON.parse(st.getItem(KEY) || "null"); } catch (e) { o = null; }
+    clear();
+    if (!o || !(Date.now() - o.at < MAX_AGE_MS)) return null;
+    let file = null;
+    if (!o.failed && o.b64) { try { file = new File([fromB64(o.b64)], o.name, { type: XLSX }); } catch (e) { file = null; } }
+    return { file, name: o.name, from: o.from, downloaded: o.downloaded };
+  }
+
+  /* A note under the drop zone saying where the file came from. extra: a sentence to add, e.g. what to do next. */
+  function note(h, extra) {
+    const drop = document.getElementById("drop"); if (!drop) return;
+    const old = document.getElementById("handoverNote"); if (old) old.remove();
+    const p = document.createElement("p");
+    p.id = "handoverNote"; p.setAttribute("role", "status");
+    p.style.cssText = "margin:0;padding:10px 14px;border-radius:10px;border-left:4px solid var(--accent,#2f6b4f);background:var(--accent-soft,#e3efe8);color:var(--ink,#1d2420);font-size:15px;";
+    const fromName = (PAGES[h.from] || [, "the last step"])[1];
+    if (h.file) {
+      const b = document.createElement("b"); b.textContent = `“${h.name}”`;
+      p.append(`Carried over from ${fromName}: `, b, ". " + (h.downloaded
+        ? "A copy was also downloaded as your backup: keep it, and drop it in here if you come back later."
+        : "You don't need to drop it in.") + (extra ? " " + extra : ""));
+    } else {
+      const b = document.createElement("b"); b.textContent = `“${h.name}”`;
+      p.append(`The file couldn't be carried over from ${fromName}. Drop in `, b, h.downloaded ? " from your downloads folder (it has just downloaded)." : ".");
+    }
+    drop.insertAdjacentElement("afterend", p);
+    // Gone as soon as another file is dropped or chosen.
+    const rm = () => p.remove(), input = document.getElementById("file");
+    drop.addEventListener("drop", rm, { once: true });
+    if (input) input.addEventListener("change", rm, { once: true });
+  }
+  return { send, take, note, PAGES };
+})();
 /* Make a file re-saved by the spreadsheet library open cleanly in Excel. The website's entries download has no
    theme and no default row height; re-saved as they are, Excel says it "found a problem with some content" and
    repairs the file. Keep the same in every tool that saves a spreadsheet. */
@@ -303,7 +406,7 @@ function renderName() {
   $("nameBox").hidden = !current;
   if (!current) return;
   if (document.activeElement !== $("shortName")) $("shortName").value = current.short;
-  $("namePreview").textContent = `Downloads as “${fileNameFor(cleanShortName($("shortName").value) || defaultShortName(), WHAT, current.version + 1, ".xlsx")}”. Use the same start as your other files for this trial (usually the trial's month).`;
+  $("namePreview").textContent = `Saves as “${fileNameFor(cleanShortName($("shortName").value) || defaultShortName(), WHAT, current.version + 1, ".xlsx")}”. Use the same start as your other files for this trial (usually the trial's month).`;
 }
 $("shortName").addEventListener("input", () => { if (current) { current.short = cleanShortName($("shortName").value); renderName(); } });
 
@@ -366,9 +469,7 @@ function writeTabs(wb, src, split) {
 function fmt(n) { return "$" + n.toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
 function render(split, label, isExample) {
-  $("resultTitle").textContent = isExample ? "Example result" : "Ready";
-  $("resultTag").textContent = isExample ? "Example data" : "Your file";
-  $("fileName").textContent = label;
+  $("fileName").textContent = label.replace(/^[^·]*(· )?/, ""); $("fileName").hidden = !$("fileName").textContent;
   $("sRows").textContent = split.entries;
   $("sPaid").textContent = split.paid.length;
   $("sPart").textContent = split.part.length;
@@ -394,6 +495,23 @@ function render(split, label, isExample) {
     tb.appendChild(tr);
   });
   $("noneOwing").hidden = owingCount > 0;
+}
+
+
+/* Which step is the user on? 1 = needs a file, 2/3 = file read, 4 = downloaded. */
+function setStep(n) {
+  document.querySelectorAll("#steps li").forEach(li => {
+    const s = Number(li.dataset.step);
+    li.classList.toggle("done", s < n || (n >= 2 && s === 2) || n > 3);
+    li.classList.toggle("now", s === Math.min(n, 3) && !(n >= 2 && s === 2) && n <= 3);
+  });
+  $("step1").classList.toggle("now", n === 1);
+  ["step2", "step3"].forEach(id => $(id).classList.toggle("locked", n < 2));
+  $("step3").classList.toggle("now", n === 2 || n === 3);
+  const d = $("drop");
+  d.classList.toggle("done", n >= 2);
+  $("dropTitle").textContent = n >= 2 ? "Using: " + (current && current.fileName || "your file") : "Drop your entries file here";
+  $("dropSub").textContent = n >= 2 ? "Wrong file? Drop or click to choose another." : "or click to choose · Excel (.xlsx) or CSV";
 }
 
 function showStatus(msg, isError) {
@@ -475,9 +593,11 @@ async function handleFile(file) {
     renderName();
     if (split.unclear) label += ` · ${split.unclear} entr${split.unclear === 1 ? "y" : "ies"} with an unreadable Amount Due put in Not Paid`;
     render(split, label, false);
-    $("download").disabled = false;
-    $("actionNote").textContent = "The download is your original file plus the Paid, Part Paid and Not Paid tabs.";
+    busyButtons(false);
+    current.fileName = file.name;
+    $("actionNote").textContent = "Your file keeps everything it had, plus three new tabs: Paid, Part Paid and Not Paid.";
     showStatus("");
+    setStep(3);
   } catch (err) {
     showStatus(err.message || String(err), true);
   }
@@ -490,24 +610,54 @@ const drop = $("drop");
 drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
 drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
 
-$("download").addEventListener("click", async () => {
+/* ---------- Saving ----------
+   Next step: the file goes straight into Email List in this tab (nothing downloads here; it's saved there).
+   Main menu / stay: saved to the Downloads folder. */
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+async function makeFile() {
+  current.short = cleanShortName($("shortName").value) || current.short || defaultShortName();
+  const buf = await excelSafe(current.wb).xlsx.writeBuffer();
+  return { buf, filename: fileNameFor(current.short, WHAT, current.version + 1, ".xlsx") };
+}
+function saved(filename, where) {
+  current.version += 1;
+  renderName();
+  if (window.ssanzMarkSaved) window.ssanzMarkSaved();
+  $("actionNote").textContent = "✓ Saved as “" + filename + "”" + where + ".";
+}
+/* Every save goes straight to the browser's Downloads folder (owner: same everywhere, one step fewer). */
+function saveFile(buf, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([buf], { type: XLSX_TYPE })); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function busyButtons(on) { ["goNext", "goMenu", "saveStay"].forEach(id => { $(id).disabled = on; }); }
+async function saveThen(after) {
   if (!current) return;
-  const btn = $("download");
-  btn.disabled = true;
+  busyButtons(true);
   try {
-    const buf = await excelSafe(current.wb).xlsx.writeBuffer();
-    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    current.short = cleanShortName($("shortName").value) || current.short || defaultShortName();
-    current.version += 1;
-    const filename = fileNameFor(current.short, WHAT, current.version, ".xlsx");
-    renderName();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $("actionNote").textContent = "Saved as “" + filename + "”.";
+    const { buf, filename } = await makeFile();
+    saveFile(buf, filename);
+    saved(filename, " in your Downloads folder");
+    if (after) after();
   } catch (err) {
-    $("actionNote").textContent = "The download didn't work: " + (err.message || err);
-  } finally { btn.disabled = false; }
+    $("actionNote").textContent = "Saving didn't work: " + (err.message || err);
+  } finally { busyButtons(false); }
+}
+$("goMenu").addEventListener("click", () => saveThen(() => { setTimeout(() => { window.location.href = "index.html"; }, 600); }));
+$("saveStay").addEventListener("click", () => saveThen(() => setStep(4)));
+$("goNext").addEventListener("click", async () => {
+  if (!current) return;
+  busyButtons(true);
+  try {
+    const { buf, filename } = await makeFile();
+    if (window.ssanzMarkSaved) window.ssanzMarkSaved();
+    $("actionNote").textContent = "Opening Email List…";
+    HANDOVER.send(buf, filename, "emails", "payments", false);
+  } catch (err) {
+    $("actionNote").textContent = "That didn't work: " + (err.message || err);
+    busyButtons(false);
+  }
 });
 
 render(splitPayments([
@@ -518,7 +668,15 @@ render(splitPayments([
   ["Ana Placeholder", "Juno", "45", "", "45"],
   ["Rua Demo", "Pip", "30", "30", "0"],
   ["Sam Test", "Rocket", "75", "", "75"],
-]), "This preview uses made-up entries so you can see what you'll get. Drop a real file above to replace it.", true);
+]), "", true);
+{
+  const copy = $("result").cloneNode(true);
+  copy.removeAttribute("id"); copy.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  copy.querySelector(".file")?.remove();
+  $("exampleBox").appendChild(copy);
+  $("rows").textContent = "";
+}
+setStep(1);
 }
 </script>
 

@@ -21,23 +21,21 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from report_section import add_report, strip_report  # noqa: E402
 
 TOOLS = [
-    dict(src="Trial-Entry-Payment-Split.html", out="payment-split.html", title="Payment Split",
-         does="Splits entries into Paid, Part Paid and Not Paid tabs and shows who still owes, and how much.",
-         gives="Paid · Part Paid · Not Paid tabs"),
-    dict(src="Trial-Entry-Email-List.html", out="email-list.html", title="Email List",
-         does="Makes one email address per person, ready to paste into BCC. Run it on a Payment Split file to email just one group, or on your selection of trial groups. After a ballot it lists who has a place and who is on the waitlist.",
-         gives="Emails tab · BCC list"),
-    dict(src="Trial-Entry-Trial-Lists.html", out="trial-lists.html", title="Trial Lists",
-         does="Makes a randomly ordered running list for each trial (e.g. NWAdv1), with D / H reactivity flags and a check for handlers with two dogs in one trial. You can then make late entries, withdrawals, scratchings and corrections in a simple form, and change the running order by moving ticked dogs to the top or bottom, or up or down. For an oversubscribed trial it will run the SSANZ ballot and keep a numbered waitlist, offering any place that comes free to the next dog in line.",
-         gives="One tab per trial"),
-    dict(src="Trial-Entry-Documents.html", out="trial-documents.html", title="Trial Documents",
-         does="Turns the trial tabs into A4 documents, in Word or as a PDF for anyone without Microsoft Office: running orders for the catalogue and for photographers (marking anyone who asked for no photos), callboards, and time stewards' and judges' sheets with one element and judge per sheet. It also prints the judging sheets as a PDF, one per dog for each search, with the date, host, judge, element, search time and running-order number filled in. And it prints the certificates onto the pre-printed SSANZ cards. Wherever possible data need only be entered once, however there are plenty of customisation options too, including the possibility of adding your logo.",
-         gives="Running orders · Photographers · Callboards · Time stewards · Judges · Certificate list (.docx or .pdf) · Judging sheets · Certificates (.pdf)", label="Makes"),
-    dict(src="Trial-Entry-Results-Sheets.html", out="results-sheets.html", title="Results Sheets",
-         does="Fills in the official SSANZ results spreadsheet for each class: organisation, Org Ref ID, date, venue, Trial #, judges and every dog, in alphabetical or running order, so the admin team only types the points and times. The SSANZ sheet keeps its lock and formulas, and extra rows are added for big classes.",
-         gives="one SSANZ results sheet per class (.xlsx)", label="Makes",
-         # Shown in the previous tool's "Next step" box, instead of the usual wording.
-         arrive="After Save progress, drop the file that downloads into it, with the SSANZ results files zip."),
+    dict(src="Trial-Entry-Payment-Split.html", out="payment-split.html", title="Payment Split", own_next=True, icon="pay",
+         does="Split your entries into Paid, Part Paid and Not Paid.",
+         need="The SSANZ entries download.", optional=True),
+    dict(src="Trial-Entry-Email-List.html", out="email-list.html", title="Email List", own_next=True, icon="mail",
+         does="Make a list of addresses to paste into the BCC line of an email: everyone, certain trials, one payment group, or after a ballot.",
+         need="The SSANZ entries download, or a file saved from Payment Split or Trial Lists.", optional=True),
+    dict(src="Trial-Entry-Trial-Lists.html", out="trial-lists.html", title="Trial Lists", own_next=True, icon="lists",
+         does="Make a separate tab for each trial, in random order. Come back to it for late entries, withdrawals, making changes to the running order, or a ballot.",
+         need="The SSANZ entries download the first time, then your trial spreadsheet."),
+    dict(src="Trial-Entry-Documents.html", out="trial-documents.html", title="Trial Documents", own_next=True, icon="print",
+         does="Enter the trial details once, then print the running orders, callboards, time steward and judge sheets, judging sheets and certificates.",
+         need="Your trial spreadsheet from Trial Lists."),
+    dict(src="Trial-Entry-Results-Sheets.html", out="results-sheets.html", title="Results Sheets", own_next=True, icon="results",
+         does="Fill in the official SSANZ results spreadsheet for each class, ready for the points and times.",
+         need="Your trial spreadsheet, with every trial detail entered in Trial Documents, and the SSANZ results file ZIP."),
 ]
 TITLES = [t["title"] for t in TOOLS]
 
@@ -56,32 +54,137 @@ NAV_CSS = """
 .nextstep a { font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 10px 16px; text-decoration: none; white-space: nowrap; }
 .nextstep a:focus-visible, .crumbs a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 """
+LEAVE_JS = """  <script>
+  /* Tool pages open in the same tab, so warn before leaving a page whose work hasn't been downloaded yet.
+     Work starts when a file is chosen or dropped; any download the page makes counts as saved. */
+  (function () {
+    let unsaved = false;
+    document.addEventListener("change", e => { if (e.target && e.target.type === "file" && e.target.files && e.target.files.length) unsaved = true; }, true);
+    document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) unsaved = true; }, true);
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute("download")) unsaved = false; return click.apply(this, arguments); };
+    document.addEventListener("click", e => { if (e.target.closest && e.target.closest("a[download]")) unsaved = false; }, true);
+    window.ssanzMarkSaved = () => { unsaved = false; };  // for saves and hand-overs that don't use a download link
+    window.addEventListener("beforeunload", e => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
+  })();
+  </script>
+"""
+# The step-by-step page layout shared by every tool page (Dec 2026 redesign): step strip, step cards,
+# yellow "Input required" boxes for anything the user does, white "Result" boxes, save tiles and the Help list.
+STEP_CSS = """/* ---- Step-by-step layout (shared pattern for all tool pages) ---- */
+.need { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; margin: 4px 0 0; }
+.need .ico { flex: none; width: 22px; height: 22px; color: var(--accent); margin-top: 1px; }
+.need b { display: block; }
+.ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; counter-reset: st; }
+.steps li { position: relative; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 14px 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); }
+.steps .bubble { position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--muted); }
+.steps .bubble .ico { width: 26px; height: 26px; }
+.steps .num { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.steps .what { font-weight: 700; font-size: 15px; line-height: 1.3; color: var(--ink); }
+.steps li.now { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.steps li.now .bubble { background: var(--accent); color: var(--accent-ink); }
+.steps li.done .bubble { background: var(--accent-soft); color: var(--accent); }
+.steps li.done .bubble::after { content: "✓"; position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+@media (max-width: 560px) {
+  .steps { grid-template-columns: 1fr; }
+  .steps li { grid-template-columns: auto 1fr; justify-items: start; text-align: left; align-items: center; column-gap: 12px; padding: 10px 12px; }
+  .steps .bubble { grid-row: span 2; width: 40px; height: 40px; }
+}
+.stepcard { display: grid; gap: 16px; padding: 18px 20px 20px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); }
+.stepcard.now { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.stephead { display: flex; align-items: center; gap: 12px; }
+.stephead .badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.stephead h2 { font-family: var(--font-display); font-size: 21px; margin: 0; line-height: 1.2; }
+.stephead .hint { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.stepcard.locked { background: transparent; border-style: dashed; }
+.stepcard.locked .badge { background: var(--line); color: var(--muted); }
+.stepcard.locked h2 { color: var(--muted); }
+.stepcard.locked .stepbody { display: none !important; }
+.stepcard .waiting { margin: 0 0 0 46px; color: var(--muted); font-size: 14px; }
+.stepcard:not(.locked) .waiting { display: none; }
+.stepbody { display: grid; gap: 16px; }
+.stepcard .drop .ico { width: 40px; height: 40px; color: var(--accent); }
+.stepcard .drop { border-color: var(--accent); background: var(--accent-soft); }
+.stepcard .drop:hover, .stepcard .drop.over { background: var(--surface); }
+.stepcard .drop.done { border-style: solid; padding: 16px 20px; }
+.stepcard .drop.done .ico { width: 28px; height: 28px; }
+button.big { font-size: 17px; padding: 14px 22px; display: inline-flex; align-items: center; gap: 10px; }
+button.big .ico { width: 22px; height: 22px; }
+.help details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.help summary { cursor: pointer; padding: 12px 16px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: "+"; color: var(--accent); font-size: 20px; line-height: 1; }
+.help details[open] summary::after { content: "–"; }
+.help details > div { padding: 0 16px 14px; color: var(--muted); display: grid; gap: 10px; }
+.help details > div p { margin: 0; max-width: 66ch; }
+.example-view { pointer-events: none; opacity: .95; }
+.example-view .tagline { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } }
+.tile { display: flex; align-items: center; gap: 14px; text-align: left; padding: 18px; border-radius: 14px; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); font-weight: 400; }
+.tile .ico { flex: none; width: 30px; height: 30px; color: var(--accent); }
+.tile b { display: block; font-family: var(--font-display); font-size: 18px; line-height: 1.25; }
+.tile small { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+.tile:hover:not(:disabled) { background: var(--accent-soft); }
+.tile.go { background: var(--accent); color: var(--accent-ink); }
+.tile.go .ico, .tile.go small { color: var(--accent-ink); }
+.tile.go:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent); }
+.actions-sub { margin: -4px 0 0; }
+button.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font-weight: 700; font-size: 15px; }
+/* Yellow = the user does something here. White = a result to look at. */
+:root { --act: #fff3c4; --act-line: #d9a514; --act-ink: #6b4e00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --act: #3a3112; --act-line: #c9a22a; --act-ink: #f0d27a; } }
+:root[data-theme="dark"] { --act: #3a3112; --act-line: #c9a22a; --act-ink: #f0d27a; }
+.act { display: grid; gap: 14px; padding: 14px 16px 16px; border: 2px solid var(--act-line); border-radius: 14px; background: var(--act); }
+.out { display: grid; gap: 14px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.boxlabel { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--act-ink); }
+.boxlabel .ico { width: 18px; height: 18px; }
+.out .boxlabel { color: var(--muted); }
+.act .drop { border-color: var(--act-line); background: var(--surface); }
+.act .drop:hover, .act .drop.over { background: var(--act); }
+.act .drop .ico { color: var(--act-ink); }
+.act .namebox, .act .picker { background: var(--surface); border-color: var(--act-line); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: -6px 0 0; font-size: 14px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 16px; border-radius: 5px; display: inline-block; }
+.legend .y { background: var(--act); border: 2px solid var(--act-line); }
+.legend .w { background: var(--surface); border: 1px solid var(--line); }
+.carried { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); }
+.carried .ico { flex: none; width: 28px; height: 28px; color: var(--accent); }
+.carried div { display: grid; gap: 4px; justify-items: start; }
+.carried b { font-size: 17px; }
+.carried span { color: var(--ink); overflow-wrap: anywhere; }
+header .lede { max-width: none; text-wrap: pretty; }
+"""
 HELP = '  <section class="help">'
 
 
 def nav(i):
     return (f'  <nav class="crumbs" aria-label="Trial tools">'
-            f'<a href="index.html" target="_blank" rel="noopener">← All trial tools</a>'
-            f'<span>Step {i + 1} of {len(TOOLS)}</span></nav>\n')
+            f'<a href="index.html">← Home page</a>'
+            f'<span>Page {i + 1} of {len(TOOLS)}</span></nav>\n' + LEAVE_JS)
 
 
 def next_step(i):
+    if TOOLS[i].get("own_next"):
+        return ""  # the page has its own next-step tiles
     if i + 1 < len(TOOLS):
         n = TOOLS[i + 1]
         return (f'  <aside class="nextstep">\n'
                 f'    <p><b>Next step: {html.escape(n["title"])}.</b> {html.escape(n.get("arrive", ARRIVE), quote=False)}</p>\n'
-                f'    <a href="{n["out"]}" target="_blank" rel="noopener">Open {html.escape(n["title"])} →</a>\n'
+                f'    <a href="{n["out"]}">Open {html.escape(n["title"])} →</a>\n'
                 f'  </aside>\n')
     return ('  <aside class="nextstep">\n'
             f'    <p><b>{html.escape(LAST_STEP[0], quote=False)}</b> {html.escape(LAST_STEP[1], quote=False)}</p>\n'
-            '    <a href="index.html" target="_blank" rel="noopener">Back to all trial tools</a>\n'
+            '    <a href="index.html">Back to the home page</a>\n'
             '  </aside>\n')
 
 
 def build_tool(text, i):
     """A tool's source page → the page on the site."""
     assert text.count("</style>") == 1 and text.count('<div class="wrap">') == 1 and text.count(HELP) == 1
-    text = text.replace("</style>", NAV_CSS + "</style>", 1)
+    text = text.replace("</style>", NAV_CSS + STEP_CSS + "</style>", 1)
     text = text.replace('<div class="wrap">\n', '<div class="wrap">\n' + nav(i), 1)
     text = text.replace(HELP, next_step(i) + "\n" + HELP, 1)
     return add_report(text, TOOLS[i]["title"], TITLES)
@@ -90,7 +193,7 @@ def build_tool(text, i):
 def strip_tool(text, i):
     """The reverse of build_tool: a page from the site → its source page."""
     text = strip_report(text)
-    for part, by in ((NAV_CSS + "</style>", "</style>"), (nav(i), ""), (next_step(i) + "\n" + HELP, HELP)):
+    for part, by in ((NAV_CSS + STEP_CSS + "</style>", "</style>"), (nav(i), ""), (next_step(i) + "\n" + HELP, HELP)):
         if part not in text:
             raise SystemExit(f"{TOOLS[i]['out']}: the {'step bar' if part == nav(i) else 'next-step box' if HELP in part else 'styles'} "
                              "don't match TOOLS. Update TOOLS to match the site first.")
@@ -98,15 +201,25 @@ def strip_tool(text, i):
     return text
 
 
+ICONS = {'pay': '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>', 'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', 'lists': '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>', 'print': '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>', 'results': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>', 'draw': '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/>'}
+
+
+def icon(name):
+    return f'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{ICONS[name]}</svg>'
+
+
 def card(i, t):
-    return f"""      <li class="tool">
-        <span class="num" aria-hidden="true">{i + 1}</span>
-        <div class="body">
-          <h3><a href="{t['out']}" target="_blank" rel="noopener">{html.escape(t['title'])}</a></h3>
-          <p>{html.escape(t['does'])}</p>
-          <p class="gives">{t.get('label', 'Adds')}: {html.escape(t['gives'])}</p>
-        </div>
-        <a class="open" href="{t['out']}" target="_blank" rel="noopener" aria-label="Open {html.escape(t['title'])}">Open →</a>
+    opt = '<span class="opt">Optional</span>' if t.get("optional") else ""
+    return f"""      <li>
+        <a class="tool" href="{t['out']}">
+          <span class="bubble">{icon(t['icon'])}<span class="n">{i + 1}</span></span>
+          <span class="body">
+            <span class="name">{html.escape(t['title'])} {opt}</span>
+            <span class="does">{html.escape(t['does'])}</span>
+            <span class="need"><b>Start with:</b> {html.escape(t['need'])}</span>
+          </span>
+          <span class="open">Open →</span>
+        </a>
       </li>"""
 
 
@@ -139,41 +252,51 @@ INDEX = """<!doctype html>
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
-.wrap { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 48px 64px; display: grid; gap: 32px; }
+.wrap { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 48px 64px; display: grid; gap: 28px; }
 header { display: grid; gap: 10px; }
 .eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0; }
 h1 { font-family: var(--font-display); font-size: clamp(32px, 7vw, 48px); line-height: 1.05; margin: 0; text-wrap: balance; }
-.lede { margin: 0; color: var(--muted); max-width: 60ch; font-size: 17px; }
-.important { margin: 6px 0 0; max-width: 60ch; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 10px; padding: 12px 16px; display: grid; gap: 6px; }
-.important .head { margin: 0; color: var(--warn); font-weight: 700; letter-spacing: .04em; }
-.important ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-h2 { font-family: var(--font-display); font-size: 20px; margin: 0 0 12px; }
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.tool { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: border-color .15s; }
+.lede { margin: 0; color: var(--muted); font-size: 17px; text-wrap: pretty; }
+h2 { font-family: var(--font-display); font-size: 21px; margin: 0 0 4px; }
+.sub { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+.ico { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.privacy { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 16px; }
+.privacy .ico { flex: none; color: var(--accent); }
+.privacy b { display: block; font-size: 17px; }
+.tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: t; }
+.tools li { position: relative; }
+.tools li + li::before { content: ""; position: absolute; left: 39px; top: -11px; height: 12px; border-left: 2px dashed var(--line); }
+.tool { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center; padding: 16px 18px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color .15s; }
 .tool:hover { border-color: var(--accent); }
-.num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-weight: 700; font-size: 18px; align-self: start; }
-.body { display: grid; gap: 4px; min-width: 0; }
-.body h3 { font-family: var(--font-display); font-size: 20px; margin: 0; }
-.body h3 a { color: var(--ink); text-decoration: none; }
-.body h3 a:hover { color: var(--accent); }
-.body p { margin: 0; color: var(--muted); font-size: 15px; }
-.body .gives { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
-.open { font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 10px 16px; text-decoration: none; white-space: nowrap; }
+.bubble { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); align-self: start; }
+.bubble .n { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.body { display: grid; gap: 3px; min-width: 0; }
+.name { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.opt { font-family: var(--font-body); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+.does { color: var(--ink); font-size: 15px; }
+.need { color: var(--muted); font-size: 14px; }
+.need b { color: var(--ink); }
+.open { font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 10px 16px; white-space: nowrap; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 560px) {
   .tool { grid-template-columns: auto 1fr; }
   .open { grid-column: 2; justify-self: start; margin-top: 8px; }
 }
-.note { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.fact { padding: 16px; border-radius: 12px; background: var(--accent-soft); display: grid; gap: 4px; }
-.fact b { font-family: var(--font-display); font-size: 17px; }
-.fact span { font-size: 14px; color: var(--muted); }
-@media (max-width: 640px) { .facts { grid-template-columns: 1fr; } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 14px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 16px; border-radius: 5px; display: inline-block; }
+.legend .y { background: #fff3c4; border: 2px solid #d9a514; }
+.legend .w { background: var(--surface); border: 1px solid var(--line); }
 .help { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 10px; font-size: 15px; }
 .help h3 { font-family: var(--font-display); font-size: 17px; margin: 0; }
-.help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); max-width: 66ch; }
-.help li b { color: var(--ink); }
+.help details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.help summary { cursor: pointer; padding: 12px 16px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: "+"; color: var(--accent); font-size: 20px; line-height: 1; }
+.help details[open] summary::after { content: "–"; }
+.help details > div { padding: 0 16px 14px; color: var(--muted); display: grid; gap: 10px; }
+.help details > div p { margin: 0; max-width: 66ch; }
+.help a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -181,57 +304,57 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 <div class="wrap">
   <header>
     <p class="eyebrow">SSANZ</p>
-    <h1>Trial entry tools</h1>
-    <p class="lede">The interfaces on this page automate and simplify the process of taking your downloaded trial entries, extracting the data you need, and reformatting into various different forms that you may want to use for your trial. At each step the spreadsheet tools give your file back with new tabs added, so none of your original data is lost. The Trial Documents step produces the various formats of running orders in Word or PDF, judging sheets as a PDF, and will also print certificates.</p>
-    <div class="important">
-      <p class="head">IMPORTANT</p>
-      <ul>
-        <li>Trial lists are produced in a random order. To move people around, open step 3 (Trial Lists), drop in your trial spreadsheet and choose <b>Change running order</b>. Do this before going on to step 4.</li>
-        <li>To use a different running order for different elements, duplicate the whole trial tab in Excel, start the copy's name with the trial code (for example “NWAdv1 Sat plan”), then reorder the copy with <b>Change running order</b>.</li>
-        <li>If you replace a handler's details, you must also change the Handler Number.</li>
-        <li>Nothing is saved in these tools. Always download and save your file before closing the page. The <b>continue</b> buttons in steps 3 and 4 download your file as usual and carry it straight into the next step, so you don't need to drop it in again.</li>
-        <li>Your trial spreadsheet is named like “Nov 26 Trial Data Version 04 (12 Nov)”, and the version number goes up by one each time you save it. Always drop in the highest version number, unless you want to go back to an earlier copy.</li>
-      </ul>
-    </div>
+    <h1>Trial tools</h1>
+    <p class="lede">Use these pages, in order, to turn your SSANZ trial entries download into everything you need for your trial.</p>
   </header>
+
+  <p class="privacy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Your files never leave your computer.</b>Nothing is uploaded or stored by these pages. Every file you save goes to your Downloads folder, so always save before you leave a page.</span></p>
+
+  <section>
+    <h2>The steps, in order</h2>
+    <p class="sub">Click a step to open it. Each page passes your file on to the next one for you.</p>
+    <ol class="tools">
+__CARDS__
+    </ol>
+  </section>
 
   <section>
     <h2>Excellent trials: before entries close</h2>
-    <ul class="steps">
-      <li class="tool">
-        <span class="num" aria-hidden="true">✦</span>
-        <div class="body">
-          <h3><a href="https://tonka-ssanz.github.io/hide-draw/" target="_blank" rel="noopener">SSANZ Hide Draw</a></h3>
-          <p>Draws how many hides go in each of the five Excellent searches (3, 3, 3, 2 and 1, at random) and keeps the draw in the SSANZ record, where it can't be changed. Each trial is drawn once. Trial Documents can then fill in the hides from the draw.</p>
-          <p class="gives">Makes: the draw for one trial (print or PDF)</p>
-        </div>
-        <a class="open" href="https://tonka-ssanz.github.io/hide-draw/" target="_blank" rel="noopener" aria-label="Open SSANZ Hide Draw">Open →</a>
+    <ul class="tools">
+      <li>
+        <a class="tool" href="https://tonka-ssanz.github.io/hide-draw/">
+          <span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg></span>
+          <span class="body">
+            <span class="name">SSANZ Hide Draw</span>
+            <span class="does">Draw the number of hides for each of the five Excellent searches. The draw is kept in the SSANZ record and can't be changed. Trial Documents fills it in for you.</span>
+            <span class="need"><b>Start with:</b> The trial's Trial # and date.</span>
+          </span>
+          <span class="open">Open →</span>
+        </a>
       </li>
     </ul>
   </section>
 
-  <section>
-    <h2>The tools, in the usual order</h2>
-    <ol class="steps">
-__CARDS__
-    </ol>
-    <p class="note">__NOTE__</p>
-  </section>
-
-  <section class="facts" aria-label="How the tools work">
-    <div class="fact"><b>Private</b><span>Your file never leaves your computer. Nothing is uploaded or saved.</span></div>
-    <div class="fact"><b>Nothing to install</b><span>Works in any web browser. No account or login needed.</span></div>
-    <div class="fact"><b>Excel or CSV</b><span>Drop in an .xlsx or .csv entries download.</span></div>
-  </section>
+  <p class="legend"><span>On every page:</span><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
 
   <section class="help">
-    <h3>Good to know</h3>
-    <ul>
-      <li><b>Using Google Sheets?</b> Choose File → Download → Microsoft Excel (.xlsx), drop that into a tool, then bring the result back with File → Import.</li>
-      <li><b>Old .xls files</b> aren't supported. Open them in Excel and use Save As → Excel Workbook (.xlsx) first.</li>
-      <li><b>Chaining tools:</b> each tool's download keeps all your tabs, so drop it straight into the next tool.</li>
-      <li><b>Needs internet</b> to load the page. The work itself happens on your computer.</li>
-    </ul>
+    <h3>Help</h3>
+    <details>
+      <summary>Your trial spreadsheet and version numbers</summary>
+      <div><p>Trial Lists turns the entries download into your trial spreadsheet, and every page after it works on that file. Each save is the next version, named like “Nov 26 Trial Data Version 04 (12 Nov)”. <b>Always use the highest version number</b>, unless you want to go back to an earlier copy. Keep it for at least 12 months, stored securely.</p></div>
+    </details>
+    <details>
+      <summary>Use Excel, not Numbers or Google Sheets</summary>
+      <div><p>All changes are made in these pages, so you shouldn't need to edit the file yourself. To open it, use Excel or free Excel for the web (<a href="https://excel.cloud.microsoft" target="_blank" rel="noopener">excel.cloud.microsoft</a>, opens in a new tab). Numbers and Google Sheets can damage the file. Old .xls files need saving as .xlsx in Excel first.</p></div>
+    </details>
+    <details>
+      <summary>Late entries and changes after printing</summary>
+      <div><p>Open Trial Lists with your trial spreadsheet and choose <b>Make changes</b>. If you've already started printing, use <b>Save and open in Trial Lists for late changes</b> at the end of Trial Documents. When you come back, Trial Documents lists what may need reprinting.</p></div>
+    </details>
+    <details>
+      <summary>What you need to use these pages</summary>
+      <div><p>Any web browser on a computer, with internet to load the page. Nothing to install, and no account or login. The work happens on your computer.</p></div>
+    </details>
   </section>
 </div>
 </body>
@@ -241,7 +364,7 @@ __CARDS__
 
 def front_page():
     cards = "\n".join(card(i, t) for i, t in enumerate(TOOLS))
-    return add_report(INDEX.replace("__CARDS__", cards).replace("__NOTE__", html.escape(FRONT_NOTE, quote=False)), "", TITLES)
+    return add_report(INDEX.replace("__CARDS__", cards), "", TITLES)
 
 
 def build(src, out):

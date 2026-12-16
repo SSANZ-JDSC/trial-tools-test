@@ -245,7 +245,28 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 .certnames p { margin: 0; font-size: 14px; }
 .certnames .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
 @media (max-width: 560px) { .certnames .pair { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }.subhead { font-family: var(--font-display); font-size: 17px; margin: 6px 0 0; }
+.stepcards { display: grid; gap: 28px; }
+.hostfield { display: grid; gap: 4px; max-width: 520px; }
+.hostfield input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.jobpick { display: grid; gap: 6px; }
+.jobpick span { font-weight: 700; font-size: 16px; color: var(--ink); }
+.jobpick select { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--act-line); background: var(--surface); color: var(--ink); max-width: 100%; }
+.card .gaps { margin: 0; font-size: 14px; font-weight: 700; color: var(--warn); }
+.card .gaps.ok { color: var(--accent); }
+.card .sum { margin: 0; font-size: 14px; color: var(--muted); }
+.copies-title { margin: 0; font-weight: 700; font-size: 14px; color: var(--muted); letter-spacing: .04em; }
+.spare-field { display: grid; gap: 6px; max-width: 640px; }
+.spare-field > span { font-size: 15px !important; color: var(--ink) !important; letter-spacing: 0 !important; }
+.spare-field select { max-width: 320px; }
+.spare-field select { font: inherit; padding: 6px 8px; border-radius: 8px; }
+.dstat { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
+.dstat li b { color: var(--warn); }
+.dstat li.ok b { color: var(--accent); }
+.stepcard .act > .look { background: var(--surface); padding: 12px; border-radius: 10px; border: 1px solid var(--act-line); }
+.stepcard .act > .cards > .card { background: var(--surface); }
+.act.savebar, .act.savebar.dirty { background: var(--act); border-color: var(--act-line); }
+
 .crumbs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; font-size: 14px; margin-bottom: -12px; }
 .crumbs a { color: var(--accent); font-weight: 700; text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; }
@@ -255,6 +276,91 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 .nextstep p b { color: var(--ink); }
 .nextstep a { font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 10px 16px; text-decoration: none; white-space: nowrap; }
 .nextstep a:focus-visible, .crumbs a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* ---- Step-by-step layout (shared pattern for all tool pages) ---- */
+.need { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; margin: 4px 0 0; }
+.need .ico { flex: none; width: 22px; height: 22px; color: var(--accent); margin-top: 1px; }
+.need b { display: block; }
+.ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; counter-reset: st; }
+.steps li { position: relative; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 14px 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); }
+.steps .bubble { position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--muted); }
+.steps .bubble .ico { width: 26px; height: 26px; }
+.steps .num { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.steps .what { font-weight: 700; font-size: 15px; line-height: 1.3; color: var(--ink); }
+.steps li.now { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.steps li.now .bubble { background: var(--accent); color: var(--accent-ink); }
+.steps li.done .bubble { background: var(--accent-soft); color: var(--accent); }
+.steps li.done .bubble::after { content: "✓"; position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+@media (max-width: 560px) {
+  .steps { grid-template-columns: 1fr; }
+  .steps li { grid-template-columns: auto 1fr; justify-items: start; text-align: left; align-items: center; column-gap: 12px; padding: 10px 12px; }
+  .steps .bubble { grid-row: span 2; width: 40px; height: 40px; }
+}
+.stepcard { display: grid; gap: 16px; padding: 18px 20px 20px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); }
+.stepcard.now { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.stephead { display: flex; align-items: center; gap: 12px; }
+.stephead .badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.stephead h2 { font-family: var(--font-display); font-size: 21px; margin: 0; line-height: 1.2; }
+.stephead .hint { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.stepcard.locked { background: transparent; border-style: dashed; }
+.stepcard.locked .badge { background: var(--line); color: var(--muted); }
+.stepcard.locked h2 { color: var(--muted); }
+.stepcard.locked .stepbody { display: none !important; }
+.stepcard .waiting { margin: 0 0 0 46px; color: var(--muted); font-size: 14px; }
+.stepcard:not(.locked) .waiting { display: none; }
+.stepbody { display: grid; gap: 16px; }
+.stepcard .drop .ico { width: 40px; height: 40px; color: var(--accent); }
+.stepcard .drop { border-color: var(--accent); background: var(--accent-soft); }
+.stepcard .drop:hover, .stepcard .drop.over { background: var(--surface); }
+.stepcard .drop.done { border-style: solid; padding: 16px 20px; }
+.stepcard .drop.done .ico { width: 28px; height: 28px; }
+button.big { font-size: 17px; padding: 14px 22px; display: inline-flex; align-items: center; gap: 10px; }
+button.big .ico { width: 22px; height: 22px; }
+.help details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.help summary { cursor: pointer; padding: 12px 16px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: "+"; color: var(--accent); font-size: 20px; line-height: 1; }
+.help details[open] summary::after { content: "–"; }
+.help details > div { padding: 0 16px 14px; color: var(--muted); display: grid; gap: 10px; }
+.help details > div p { margin: 0; max-width: 66ch; }
+.example-view { pointer-events: none; opacity: .95; }
+.example-view .tagline { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } }
+.tile { display: flex; align-items: center; gap: 14px; text-align: left; padding: 18px; border-radius: 14px; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); font-weight: 400; }
+.tile .ico { flex: none; width: 30px; height: 30px; color: var(--accent); }
+.tile b { display: block; font-family: var(--font-display); font-size: 18px; line-height: 1.25; }
+.tile small { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+.tile:hover:not(:disabled) { background: var(--accent-soft); }
+.tile.go { background: var(--accent); color: var(--accent-ink); }
+.tile.go .ico, .tile.go small { color: var(--accent-ink); }
+.tile.go:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent); }
+.actions-sub { margin: -4px 0 0; }
+button.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font-weight: 700; font-size: 15px; }
+/* Yellow = the user does something here. White = a result to look at. */
+:root { --act: #fff3c4; --act-line: #d9a514; --act-ink: #6b4e00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --act: #3a3112; --act-line: #c9a22a; --act-ink: #f0d27a; } }
+:root[data-theme="dark"] { --act: #3a3112; --act-line: #c9a22a; --act-ink: #f0d27a; }
+.act { display: grid; gap: 14px; padding: 14px 16px 16px; border: 2px solid var(--act-line); border-radius: 14px; background: var(--act); }
+.out { display: grid; gap: 14px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.boxlabel { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--act-ink); }
+.boxlabel .ico { width: 18px; height: 18px; }
+.out .boxlabel { color: var(--muted); }
+.act .drop { border-color: var(--act-line); background: var(--surface); }
+.act .drop:hover, .act .drop.over { background: var(--act); }
+.act .drop .ico { color: var(--act-ink); }
+.act .namebox, .act .picker { background: var(--surface); border-color: var(--act-line); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: -6px 0 0; font-size: 14px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 16px; border-radius: 5px; display: inline-block; }
+.legend .y { background: var(--act); border: 2px solid var(--act-line); }
+.legend .w { background: var(--surface); border: 1px solid var(--line); }
+.carried { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); }
+.carried .ico { flex: none; width: 28px; height: 28px; color: var(--accent); }
+.carried div { display: grid; gap: 4px; justify-items: start; }
+.carried b { font-size: 17px; }
+.carried span { color: var(--ink); overflow-wrap: anywhere; }
+header .lede { max-width: none; text-wrap: pretty; }
 
 .report details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .report summary { cursor: pointer; padding: 14px 18px; font-family: var(--font-display); font-size: 17px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
@@ -284,21 +390,49 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 <body>
 
 <div class="wrap">
-  <nav class="crumbs" aria-label="Trial tools"><a href="index.html" target="_blank" rel="noopener">← All trial tools</a><span>Step 4 of 5</span></nav>
+  <nav class="crumbs" aria-label="Trial tools"><a href="index.html">← Home page</a><span>Page 4 of 5</span></nav>
+  <script>
+  /* Tool pages open in the same tab, so warn before leaving a page whose work hasn't been downloaded yet.
+     Work starts when a file is chosen or dropped; any download the page makes counts as saved. */
+  (function () {
+    let unsaved = false;
+    document.addEventListener("change", e => { if (e.target && e.target.type === "file" && e.target.files && e.target.files.length) unsaved = true; }, true);
+    document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) unsaved = true; }, true);
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute("download")) unsaved = false; return click.apply(this, arguments); };
+    document.addEventListener("click", e => { if (e.target.closest && e.target.closest("a[download]")) unsaved = false; }, true);
+    window.ssanzMarkSaved = () => { unsaved = false; };  // for saves and hand-overs that don't use a download link
+    window.addEventListener("beforeunload", e => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
+  })();
+  </script>
   <header>
     <p class="eyebrow">SSANZ trial tools</p>
     <h1>Trial Documents</h1>
-    <p class="lede">Drop in your trial spreadsheet from Trial Lists (the file named like “Nov 26 Trial Data Version 04 (12 Nov)”). Choose your organisation, give each class its level, date, session, venue and SSANZ trial # once, then download the catalogue running orders, callboards, time stewards' and judges' sheets as Word documents or PDFs (A4), the judging sheets as a PDF ready to print, and certificates for the pre-printed SSANZ cards.</p>
+    <p class="lede">Use this page to enter your trial details once, then print the running orders, callboards, time steward and judge sheets, judging sheets and certificates.</p>
   </header>
 
-  <label class="drop" id="drop" for="file" tabindex="0">
-    <strong>Drop your spreadsheet here</strong>
-    <span>or click to choose · Excel (.xlsx)</span>
-    <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  </label>
+  <ol class="steps" id="steps" aria-label="Steps on this page" style="--n: 5">
+    <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Drop in your file</span></li>
+    <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg></span><span class="num">Step 2</span><span class="what">Enter the trial details</span></li>
+    <li data-step="3"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span><span class="num">Step 3</span><span class="what">Choose a document</span></li>
+    <li data-step="4"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><span class="num">Step 4</span><span class="what">Set up and download</span></li>
+    <li data-step="5"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="num">Step 5</span><span class="what">Save your file</span></li>
+  </ol>
+  <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
 
-  <p class="status" id="status" hidden></p>
-
+  <section class="stepcard" id="step1">
+    <div class="stephead"><span class="badge">1</span><div><h2>Drop in your file</h2><p class="hint" id="hint1">Use your trial spreadsheet from Trial Lists: the highest version, named like “Nov 26 Trial Data Version 04”. Drag the file onto the box below, or click the box to find it.</p></div></div>
+    <div class="stepbody">
+      <div class="carried" id="carried" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><div><b>Done for you: there's nothing to drop in.</b><span id="carriedText"></span></div></div>
+      <div class="act" id="dropBox"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <label class="drop" id="drop" for="file" tabindex="0">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+          <strong id="dropTitle">Drop your file here</strong>
+          <span id="dropSub">or click to choose · Excel (.xlsx)</span>
+          <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </label>
+      </div>
+      <p class="status" id="status" hidden></p>
   <section class="panel stop" id="stop" hidden aria-live="polite">
     <h2 id="stopTitle">This file can't be used yet</h2>
     <ul class="msgs" id="stopList"></ul>
@@ -306,22 +440,6 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
     <div class="excelhelp" id="stopExcel" hidden></div>
     <div class="actions" id="stopActions"><button type="button" id="stopBack">Go back</button></div>
   </section>
-
-  <section class="result" id="result" aria-live="polite">
-    <div class="result-head">
-      <h2 id="resultTitle">Example</h2>
-      <span class="tag" id="resultTag">Example data</span>
-    </div>
-    <p class="file" id="fileName"></p>
-
-    <div class="savebar" id="saveBar" hidden>
-      <p id="saveState"></p>
-      <div class="savebtns">
-        <button class="small" type="button" id="toLists" disabled title="Saves progress, then opens Trial Lists with this file, for late entries, withdrawals and other changes">Save and open in Trial Lists for late changes</button>
-        <button class="small" type="button" id="saveProgress" disabled>Save progress</button>
-        <button class="primary small" type="button" id="continueResults" disabled title="Saves progress (the spreadsheet downloads as your backup), then opens Results Sheets with this file">Save and continue to Results Sheets →</button>
-      </div>
-    </div>
     <div class="resumebar" id="resumeBar" hidden>
       <p id="resumedText"></p>
       <button class="small" type="button" id="restartSettings">Start these settings again</button>
@@ -330,17 +448,22 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
       <ul class="msgs" id="noticeList"></ul>
       <ul class="msgs" id="orphans"></ul>
     </div>
-
-    <div class="step">
-      <div class="docswitch" id="docSwitch" role="tablist" aria-label="Document"></div>
-      <p class="note" id="docAbout"></p>
     </div>
+  </section>
 
-    <div class="step">
-      <h3><span class="n">1</span>Classes</h3>
+  <div class="stepcards" id="result">
+    <span id="resultTitle" hidden></span><span id="resultTag" hidden></span><p class="file" id="fileName" hidden></p>
+    <div class="docswitch" id="docSwitch" hidden></div>
+
+    <section class="stepcard locked" id="step2">
+      <div class="stephead"><span class="badge">2</span><div><h2>Enter the trial details</h2><p class="hint">Everything here is entered once and used by every document and by Results Sheets. Every class must be complete before you can print.</p></div></div>
+      <p class="waiting">Do step 1 first.</p>
+      <div class="stepbody">
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+          <h3 class="subhead">Organisation</h3>
       <div class="orgbox" id="orgBox">
         <label class="field" for="org">
-          <span>Organisation running the trial · fills in the host club, and the Org Ref ID on the SSANZ results sheets</span>
+          <span>Organisation running the trial · printed as the host club, and its Org Ref ID goes on the SSANZ results sheets</span>
           <select id="org"></select>
         </label>
         <div class="orgown" id="orgOwn" hidden>
@@ -349,16 +472,40 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
         </div>
         <p class="note" id="orgOut"></p>
       </div>
-      <p id="tablesHelp"></p>
-      <div class="toolbar">
-        <button class="small" type="button" id="resetOrder">Reset order</button>
-        <button class="small" type="button" id="fillDown">Copy first date to all</button>
+          <input type="text" id="host" hidden>
+          <h3 class="subhead">Each class</h3>
+          <p class="note">Give each class its date, venue and Trial # (from the SSANZ events page), then enter the judge for each search. The date and venue you enter fill in the classes below (a trial 2 class is put on the next day); change any of them if they're different. Excellent: get the number of hides for each search from SSANZ Hide Draw.</p>
+          <button class="small" type="button" id="fillDown" hidden></button>
+          <ol class="cards" id="detailCards"></ol>
+        </div>
+        <div class="out" id="detailStatusBox"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>Result</p>
+          <div id="detailStatus"></div>
+        </div>
       </div>
-      <ol class="cards" id="cards"></ol>
-    </div>
+    </section>
 
-    <div class="step">
-      <h3><span class="n">2</span><span id="lookTitle">Logo, event name and layout</span></h3>
+    <section class="stepcard locked" id="step3">
+      <div class="stephead"><span class="badge">3</span><div><h2>Choose a document</h2><p class="hint">Select documents in turn for downloading and printing.</p></div></div>
+      <p class="waiting" id="wait3">Finish step 2 first.</p>
+      <div class="stepbody">
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+          <label class="bfield jobpick" for="docPick"><span>Document</span><select id="docPick"></select></label>
+          <p class="note" id="docAbout"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stepcard locked" id="step4">
+      <div class="stephead"><span class="badge">4</span><div><h2 id="step4Title">Set up and download</h2></div></div>
+      <p class="waiting" id="wait4">Do step 3 first.</p>
+      <div class="stepbody">
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+          <h3 class="subhead">Classes to include</h3>
+          <p class="note" id="tablesHelp"></p>
+          <div class="toolbar" id="quickTicks"></div>
+          <ol class="cards" id="cards"></ol>
+          <p class="actions-sub"><button class="linkish" type="button" id="resetOrder" hidden>Put the classes back in date order</button></p>
+          <h3 class="subhead" id="lookTitle">Logo, event name and layout</h3>
       <div class="look" id="lookGeneral">
         <div class="field wide">
           <span>Logo (optional) · shown at the top left of every page · PNG or JPG · any size: it's shrunk to fit a space 55 mm wide and 15 mm deep, top left, the same size on every sheet</span>
@@ -387,10 +534,6 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
         </label>
       </div>
       <div class="look" id="lookScore" hidden>
-        <label class="field wide">
-          <span>Host club · full name, printed on every judging sheet</span>
-          <input type="text" id="host" autocomplete="off" maxlength="60">
-        </label>
         <div class="field wide">
           <span>Paper</span>
           <div class="radios" role="radiogroup" aria-label="Paper">
@@ -399,16 +542,12 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
           </div>
         </div>
         <div class="field wide" id="paperColoursField" hidden>
-          <span>Paper colour for each element · starts as the usual colours (Containers yellow, Interior pink, Exterior blue, Vehicle green, to match the results sheet). Change any of them; they're saved with your trial.</span>
+          <span>Paper colour for each element · starts as the usual colours (Containers yellow, Interior pink, Exterior blue, Vehicle green; Buried Hides Sand yellow, Water blue). Change any of them; they're saved with your trial.</span>
           <div class="colours" id="paperColours"></div>
         </div>
-        <p class="note wide" style="grid-column: 1 / -1">Choose the number of spare sheets for each class in step 1 (0–9): a few for a small class, more for a big one. Spares have the date, host, judge and number of hides filled in, ready for late entries or mistakes. On A4, one more spare is added when needed so that every page has two sheets.</p>
       </div>
       <div class="look" id="lookCert" hidden>
-        <label class="field wide">
-          <span>Host club · full name, printed after “Hosted by” (the same as on the judging sheets)</span>
-          <input type="text" id="certHost" autocomplete="off" maxlength="60">
-        </label>
+        <input type="text" id="certHost" hidden>
         <div class="field wide">
           <span>Dog's name on the certificate</span>
           <div class="radios" role="radiogroup" aria-label="Dog's name on the certificate">
@@ -433,74 +572,90 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
           <ul class="certnames" id="certNames"></ul>
         </div>
       </div>
-      <p class="note" id="reactNote"></p>
-    </div>
-
-    <div class="step">
-      <h3><span class="n">3</span>Check and download</h3>
+          <p class="note" id="reactNote"></p>
+          <h3 class="subhead">Download</h3>
       <div class="warnbox" id="checks" hidden></div>
-      <div class="actions">
-        <button class="primary" id="download" type="button" disabled>Download Word document</button>
-        <button id="downloadPdf" type="button" disabled hidden>Download as PDF</button>
-        <p class="note batchnote" id="batchNote" hidden></p>
-      </div>
-      <p class="note" id="actionNote">Drop a file to enable the download.</p>
       <div class="byelement" id="byElement" hidden>
-        <p class="note"><b>Printing each element on a different colour?</b> Download one element at a time, load that colour of paper, print, then do the next.</p>
+        <p class="note"><b>One file per element.</b> Each button below makes one file with that element's judging sheets for every ticked class, spares included, so you only load each colour of paper once. For example, all the Containers sheets for every class print together on yellow, then all the Interior on pink.</p>
         <div class="actions" id="byElementList"></div>
       </div>
       <div class="byelement" id="byCard" hidden>
         <p class="note"><b>One kind of card at a time.</b> Each level (and Sand or Water) has its own pre-printed card. Load those cards, print, then do the next.</p>
         <div class="actions" id="byCardList"></div>
       </div>
+      <div class="actions">
+        <button class="primary" id="download" type="button" disabled>Download Word document</button>
+        <button id="downloadPdf" type="button" disabled hidden>Download as PDF</button>
+        <p class="note batchnote" id="batchNote" hidden></p>
+      </div>
+      <p class="note" id="actionNote">Drop a file to enable the download.</p>
+        </div>
+        <div class="out"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>Preview</p>
       <div class="pages" id="pages" aria-label="Preview of the pages"></div>
       <iframe class="pdfview" id="pdfView" title="Preview of the judging sheets" hidden></iframe>
       <p class="note" id="pdfOpen" hidden>Preview not showing (some phones and tablets)? <a id="pdfLink" href="#" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
-    </div>
-  </section>
+        </div>
+      </div>
+    </section>
 
-  <aside class="nextstep">
-    <p><b>Next step: Results Sheets.</b> After Save progress, drop the file that downloads into it, with the SSANZ results files zip.</p>
-    <a href="results-sheets.html" target="_blank" rel="noopener">Open Results Sheets →</a>
-  </aside>
+    <section class="stepcard locked" id="step5">
+      <div class="stephead"><span class="badge">5</span><div><h2>Save your file</h2><p class="hint">Your trial details are saved in your trial spreadsheet, in your Downloads folder. Save before you leave this page.</p></div></div>
+      <p class="waiting">Do step 1 first.</p>
+      <div class="stepbody">
+        <div class="act savebar" id="saveBar" hidden><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+          <div class="tiles">
+            <button class="tile go" id="continueResults" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg><span><b>Next step: Results Sheets</b><small>Saves your file, then opens Results Sheets with it.</small></span></button>
+            <button class="tile" id="goHome" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span><b>Save and go back to the home page</b><small>Your file is saved to your Downloads folder.</small></span></button>
+          </div>
+          <p class="actions-sub"><button class="linkish" id="saveProgress" type="button" disabled>Save a copy to Downloads and stay on this page</button></p>
+          <p class="actions-sub"><button class="linkish" id="toLists" type="button" disabled>Save and open in Trial Lists for late changes</button></p>
+        </div>
+        <p class="note" id="saveState"></p>
+      </div>
+    </section>
+  </div>
+
 
   <section class="help">
-    <h3>Good to know</h3>
-    <ul>
-      <li><b>Save and continue to Results Sheets</b> saves progress (your trial spreadsheet downloads as usual: keep it), then opens Results Sheets in this tab with the file already in. <b>Save and open in Trial Lists for late changes</b> does the same for late entries, withdrawals and other changes. Anything not saved is lost if the tab or browser closes, so choose Save progress before you take a break.</li>
-      <li><b>Before any download</b> the page checks that every ticked class has its date, venue (location) and a judge for every search. If any are blank it lists them, so you can fill them in first or download anyway.</li>
-      <li><b>Row order</b> is never changed. Each table lists the dogs exactly as they appear on the tab. The only exceptions are the certificate list and the certificates, which are in alphabetical order of handler.</li>
-      <li><b>Which sheet is which:</b> callboards, time stewards' and judges' sheets each have their name in bold at the top centre of every page (CALLBOARD, TIME STEWARD SHEET, JUDGE’S SHEET), between the logo and the event name, so the piles can't get mixed up. On the time stewards' and judges' sheets the big heading is the level and element (e.g. “Advanced 1 – Interior”), with the day, date and session underneath in smaller print and the judge on the right. Each judge's sheet ends with a thank-you note asking the judge to do their debrief video and pack up, then head back to the results room to sign certificates.</li>
-      <li><b>Search time</b> is printed under the element and judge on the time stewards' and judges' sheets, from the regulation times for the level and element (the same times as on the judging sheets). A range such as 3–4 minutes means the judge sets the time on the day within it. For an element typed under Other, the time you type is used; with no time it prints a line to write on.</li>
-      <li><b>Certificate list:</b> a plain list to write certificates by hand from. Each ticked class becomes a table of handler and dog in alphabetical order of handler, headed with the level, trial number (when the same level runs more than once) and the day and date, e.g. “Advanced 1 – Sat 9th May”. Download it as a PDF (or Word).</li>
-      <li><b>Photographers:</b> the running order of every ticked class in one document (tables share a page when they fit), with PHOTOGRAPHER at the top. Anyone who ticked “No photos permitted” on their entry, or asked in their comments for no photos, has <b>NO PHOTOS</b> in white on black in the Photos column and their row in bold, so it stands out even on a black and white printer. The count on each class shows how many. Check the list against the entries if anyone asked by email instead.</li>
-      <li><b>Numbers</b> are added for you: each table is numbered 1, 2, 3… in the order the dogs appear on the tab.</li>
-      <li><b>Reactive dogs:</b> the Reactive column shows D (dogs), H (humans) or D + H, and the whole row is printed in bold black and highlighted yellow on the running orders, callboards, time stewards' and judges' sheets.</li>
-      <li><b>Level names</b> are filled in from the tab name (NWAdv1 → Advanced, BHNovS1 → BH Novice Sand). The trial number is kept when a level appears more than once. You can type over any of them.</li>
-      <li><b>Organisation, venue and Trial #</b> aren't printed on these documents. They're saved with your trial for the <b>Results Sheets</b> step, which fills them in on the SSANZ results spreadsheets so they don't have to be typed there. Choose your organisation from the list once (it comes from the <a href="https://www.scentsports.nz/organisations.php" target="_blank" rel="noopener">SSANZ organisations page</a>; if yours isn't there, choose “Not in the list” and type it). Give each class its venue (trials on different days are often at different venues) and its Trial #, copied from the left-hand column of the <a href="https://www.scentsports.nz/eventspage.php" target="_blank" rel="noopener">SSANZ events page</a>, e.g. NWAdvCS1: DF10262 → DF10262. Each class has its own Trial #.</li>
-      <li><b>One setup, several documents:</b> level, date, session, venue and Trial # are entered once and used by every document. Which classes are ticked, the order and the copies are kept separately for each document, so you can print just one or two callboards without changing the catalogue.</li>
-      <li><b>Catalogue running orders:</b> each table is kept in one piece, and tables share a page when they fit. A table too long for one page starts on a new page and carries on over the next, with the heading row repeated. The preview's page numbers are a close estimate; Word makes the final fit.</li>
-      <li><b>Callboards:</b> each class starts on its own page, with larger text and a Started ✓ column to tick. Set <b>Copies</b> to print more than one. Each copy can have an element line under the title: pick elements from the list in the order they run (each one is added to the end), then edit the text to add numbers such as “Exterior 2”. Or choose <b>Other</b> and type exactly what should be printed (up to one line). If nothing is chosen or typed, a line to write on is printed instead.</li>
-      <li><b>Time stewards and Judges:</b> one sheet per search, up to 8 per class. Choose each search's element from the list, or choose <b>Other</b> and type it. An element used twice in a class is numbered for you (Exterior 1, Exterior 2). The searches are filled in for you the first time: Novice, Intermediate and Advanced get one per element (four), and Excellent gets five, with the fifth left for you to choose. You can change any of them. The judge's name prints on the right of the element line; leave it blank to write it in. Every search needs an element before the sheets download. Time stewards, Judges and the judging sheets share the same searches, so you only fill them in once.</li>
-      <li><b>Judging sheets:</b> one sheet per dog for each search, with the date, host, judge, element, search time and the dog's running-order number filled in. They use the same searches (copies), elements and judges as the Time stewards and Judges sheets. <b>Standard searches</b> puts the usual searches for the class back in one click. Search times come from the regulations; where the judge sets the time on the day, the range is printed. If you type an element under Other, a usual one (e.g. “Interior 2”) gets the regulation time for the class; anything else asks you for its time in minutes.</li>
-      <li><b>Spare judging sheets:</b> choose 0–9 for each class, a few for a small class and more for a big one. The judging sheets won't download until every class has a number.</li>
-      <li><b>Excellent hides:</b> the hides are drawn before the trial with <a href="https://tonka-ssanz.github.io/hide-draw/" target="_blank" rel="noopener">SSANZ Hide Draw</a>. Type the class's Trial #, set up the five searches, then choose <b>Get hides from SSANZ Hide Draw</b> and the hides are filled in from the draw (only the Trial # is sent to look it up). Each element gets its own number, and the search left over is the 5th search; if you have two searches of one element, check the right one got the 5th search's hides. You can also choose the hides yourself. There are 12 in total over the five searches; if they don't add up to 12, a warning on the class asks you to double-check them. The judging sheets won't download until they match the numbers drawn (3, 3, 3, 2 and 1).</li>
-      <li><b>Coloured paper for each element:</b> the usual colours are filled in (Containers yellow, Interior pink, Exterior blue, Vehicle green); change any of them once and they're saved with your trial. Then use the buttons under the download, one per element: load that colour of paper, print, and move on to the next. The Download button still gives every element in one file.</li>
-      <li><b>Certificates:</b> one for every dog entered in each ticked class, in alphabetical order of handler. Withdrawn dogs are already off the trial tabs, so they don't get one. The handler, dog, date (e.g. 2 November 2026) and host club are printed in a handwriting-style font onto the pre-printed SSANZ A5 card; points, times, title YES / NO and signatures are written on the day. A dog in NWAdv1 and NWAdv2 gets two.</li>
-      <li><b>Printing certificates:</b> first print the <b>test page</b> on plain paper cut to A5 (an A4 sheet cut in half), the same way you'll print the cards: paper size A5, landscape, actual size (100%, not “Fit to page”). Before printing, pencil a small X in one corner of the side facing up, so you know which way round to load the cards. Lay the test on a card and hold both up to a window: the grey lines should sit on the card's lines. If not, measure the gap and use <b>Move right / Move down</b>. Card usually goes in the manual (bypass) tray. If your printer can't take card, the certificates can still be handwritten.</li>
-      <li><b>Printing judging sheets:</b> print at actual size (100%, not “Fit to page”) and single-sided, so the cut line stays in the middle of the page.</li>
-      <li><b>Don't re-run Trial Lists</b> once the running orders are out: it shuffles the order again and every number would change. Use the spare sheets for late changes.</li>
-      <li><b>Save progress</b> puts everything you've entered on this page (dates, levels, searches, judges, logo, host and the rest) into your trial spreadsheet and downloads it. Drop that file in next time and everything comes back. Documents download on their own, so save progress before you close the page; the page reminds you when there are unsaved changes.</li>
-      <li><b>Locking:</b> the first time you save progress, the Master List and trial tabs are locked so the documents stay right. To change entries after that, use <b>Make a late change</b> in Trial Lists. When you come back here, the page lists the classes that changed and which documents to reprint.</li>
-      <li><b>Sheet 1</b> (the original download) is always locked with a password, has a red tab and a reminder note in cell A1. If it has been changed anyway, the page lists each changed cell and offers <b>Put Sheet 1 back</b>.</li>
-      <li><b>Balloted trials:</b> the Waitlist and Ballot tabs that Trial Lists makes are never used here, so waitlisted dogs aren't on any running order, callboard, sheet or certificate. If a waitlisted dog is given a place later, Trial Lists adds them to the trial tab and this page lists the classes to reprint.</li>
-      <li><b>Your own copies</b> of a trial tab (e.g. “NWAdv1 Sat plan”) can be ticked like any other class. They use the same class settings as the trial they came from.</li>
-      <li><b>File names:</b> Save progress downloads your trial spreadsheet as the next version, e.g. <code>Nov 26 Trial Data Version 05 (12 Nov)</code>. <b>Always drop in the highest version number</b>, unless you want to go back to an earlier copy. Documents are named the same way and show the version of the trial spreadsheet they were made from, e.g. <code>Nov 26 Callboards Version 04 (12 Nov)</code>, so you can tell which printouts are out of date. The start of the names is set once in Trial Lists, when the trial spreadsheet is first made, and carries forward from there.</li>
-      <li><b>Edit your trial spreadsheet in Excel</b> or free Excel for the web (excel.cloud.microsoft). After editing in Excel for the web, use File → Save As → Download a copy. Keep the file for at least 12 months, stored securely and not on a shared computer.</li>
-      <li><b>No Microsoft Word?</b> Running orders, callboards, time stewards' and judges' sheets also download as a PDF, laid out the same and ready to print. A PDF can't be edited, so change anything on this page and download again. Google Docs can open the downloaded .docx too (File → Open → Upload).</li>
-      <li><b>Print single-sided:</b> callboards, time stewards' and judges' sheets are each used on their own on the day, so nothing should be on the back.</li>
-      <li>The file never leaves your computer. All the work happens in this page.</li>
-    </ul>
+    <h3>Help</h3>
+    <details>
+      <summary>See an example of what you'll get</summary>
+      <div><p>Made-up classes, printed as catalogue running orders.</p><div class="example-view" id="exampleBox"></div></div>
+    </details>
+    <details>
+      <summary>Where do I find the Trial #?</summary>
+      <div><p>On the <a href="https://www.scentsports.nz/eventspage.php" target="_blank" rel="noopener">SSANZ events page</a> (opens in a new tab): copy it from the left-hand column, e.g. NWAdvCS1: DF10262 → DF10262. Each class has its own Trial #. Your organisation's Org Ref ID is on the <a href="https://www.scentsports.nz/organisations.php" target="_blank" rel="noopener">SSANZ organisations page</a>.</p></div>
+    </details>
+    <details>
+      <summary>Searches, judges and Excellent hides</summary>
+      <div>
+        <p>Each class's usual searches are set up for you. Type the judge's name for each one. Excellent's 5th search can be any element: choose it from the list, or <b>Other</b> to type one. The searches and judges are used on the time steward, judge and judging sheets, the certificates and the results sheets.</p>
+        <p><b>Excellent:</b> the number of hides for each search is drawn before the trial with <a href="https://tonka-ssanz.github.io/hide-draw/" target="_blank" rel="noopener">SSANZ Hide Draw</a> (opens in a new tab). Choose <b>Get the number of hides from SSANZ Hide Draw</b> to fill them in. They must add up to 12 (3, 3, 3, 2 and 1).</p>
+      </div>
+    </details>
+    <details>
+      <summary>What each document is</summary>
+      <div>
+        <p><b>Catalogue running orders:</b> every class's running order, for the catalogue. <b>Photographers:</b> the same, marking anyone who asked for no photos. <b>Callboards:</b> one class per page, with a Started ✓ column. <b>Time stewards</b> and <b>Judges:</b> one sheet per search. <b>Judging sheets:</b> one per dog per search, filled in. <b>Certificate list:</b> to write certificates by hand. <b>Certificates:</b> printed onto the pre-printed SSANZ cards.</p>
+        <p>Reactive dogs are printed in bold and highlighted yellow. Phone numbers are never printed.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Printing tips</summary>
+      <div>
+        <p>Print at actual size (100%, not “Fit to page”) and single-sided. Judging sheets on A4: cut the pile across the middle, then put the bottom pile under the top one. Using coloured paper for each element? Download one element at a time with the buttons under Download.</p>
+        <p>Certificates: print the <b>test page</b> on plain paper first, and move the text if it doesn't sit on the card's lines.</p>
+        <p>No Microsoft Word? Download as PDF instead.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Late changes after printing</summary>
+      <div><p>Choose <b>Save and open in Trial Lists for late changes</b> in step 5. When you come back, this page lists the classes that may need reprinting. Use the spare judging sheets for late entries on the day.</p></div>
+    </details>
+    <details>
+      <summary>File names and version numbers</summary>
+      <div><p>Each save is the next version of your trial spreadsheet, e.g. <code>Nov 26 Trial Data Version 05 (12 Nov)</code>. <b>Always use the highest version number</b>, unless you want to go back to an earlier copy. Keep the file for at least 12 months, stored securely.</p></div>
+    </details>
   </section>
 
   <section class="report" aria-label="Report a problem">
@@ -591,8 +746,8 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-/* ---------- Hand-over between steps: Trial Lists ⇄ Trial Documents → Results Sheets ----------
-   Keep this block identical in trial-lists, trial-documents and results-sheets.
+/* ---------- Hand-over between steps: Payment Split → Email List, Trial Lists ⇄ Trial Documents → Results Sheets ----------
+   Keep this block identical in payment-split, email-list, trial-lists, trial-documents and results-sheets.
    "Continue" downloads the spreadsheet as usual (the backup to keep), then opens the next step in the
    same browser tab. A page can't keep anything in memory when it's replaced, so the spreadsheet waits
    in this tab's sessionStorage for the moment of the switch. The next page reads it and deletes it at
@@ -600,7 +755,7 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
    next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
 const HANDOVER = (() => {
   const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
-  const PAGES = { lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
+  const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const toB64 = buf => {
     const u = new Uint8Array(buf); let s = "";
@@ -1726,6 +1881,7 @@ const SCORE_SETTINGS = {
   maxSpares: 9,                                // most spare sheets per class; users choose 0–9 for each class
   paperColours: {                              // usual paper colour per element (matches the results sheet); users can change them
     Containers: "yellow", Interior: "pink", Exterior: "blue", Vehicle: "green",
+    Sand: "yellow", Water: "blue",               // Buried Hides (owner, Dec 2026): Sand on yellow, Water on blue
   },
   elements: {                                  // element name on the page → word printed on the sheet
     Containers: "CONTAINER", Interior: "INTERIOR", Exterior: "EXTERIOR", Vehicle: "VEHICLE",
@@ -2296,19 +2452,20 @@ function drawSheet(pdf, set, dog, ox, oy) {
    Returns { bytes, pages }. */
 function buildScorePdf(sets, paper, title) {
   const pdf = new PdfDoc();
-  sets.forEach(set => {
-    if (paper === "A5") {
-      set.dogs.forEach(d => { pdf.addPage(SHEET.w, SHEET.h); drawSheet(pdf, set, d, 0, 0); });
-      return;
-    }
-    const dogs = set.dogs.length % 2 ? [...set.dogs, { order: "", handler: "", dog: "" }] : set.dogs;
-    cutAndStack(dogs.length).forEach(([top, bottom]) => {
-      pdf.addPage(210, 297);
-      drawSheet(pdf, set, dogs[top], 0, 0);
-      if (bottom != null) drawSheet(pdf, set, dogs[bottom], 0, 148.5);
-      // Cut marks at the half-way line, inside the printable area
-      [[3, 9], [201, 207]].forEach(([a, b]) => pdf.line(a, 148.5, b, 148.5, { lw: 0.5, colour: "0.5 0.5 0.5" }));
-    });
+  if (paper === "A5") {
+    sets.forEach(set => set.dogs.forEach(d => { pdf.addPage(SHEET.w, SHEET.h); drawSheet(pdf, set, d, 0, 0); }));
+    return { bytes: pdf.bytes(title), pages: pdf.pages.length };
+  }
+  // A4: the whole file is laid out as one cut-and-stack pile (not each class separately), so cutting the whole
+  // pile across the middle and putting the bottom pile under the top one gives every sheet in order: each class
+  // in turn, its dogs in running order, then its spares. A file with an odd number of sheets ends with one blank half.
+  const all = sets.flatMap(set => set.dogs.map(d => ({ set, d })));
+  cutAndStack(all.length).forEach(([top, bottom]) => {
+    pdf.addPage(210, 297);
+    drawSheet(pdf, all[top].set, all[top].d, 0, 0);
+    if (bottom != null) drawSheet(pdf, all[bottom].set, all[bottom].d, 0, 148.5);
+    // Cut marks at the half-way line, inside the printable area
+    [[3, 9], [201, 207]].forEach(([a, b]) => pdf.line(a, 148.5, b, 148.5, { lw: 0.5, colour: "0.5 0.5 0.5" }));
   });
   return { bytes: pdf.bytes(title), pages: pdf.pages.length };
 }
@@ -3300,6 +3457,54 @@ function el(tag, attrs = {}, ...kids) {
 }
 function renderAll() { renderDocSwitch(); renderCards(); renderPreview(); }
 
+
+/* ---------- Steps on the page ----------
+   1 drop the file · 2 trial details (must be complete) · 3 choose a document · 4 set up and download · 5 save. */
+const downloadedDocs = new Set();   // documents downloaded since the file was opened, ticked in the drop-down
+let docChosen = false, downloadedDoc = false, lastPhaseD = 0, handed = null, fileNow = null;
+function syncDocSteps() {
+  if (!$("steps")) return;
+  const real = !!state && !state.isExample && $("stop").hidden;
+  const gaps = real ? detailGaps() : [];
+  const phase = !real ? 1 : gaps.length ? 2 : !docChosen ? 3 : !downloadedDoc ? 4 : 5;
+  document.querySelectorAll("#steps li").forEach(li => {
+    const s = Number(li.dataset.step);
+    const done = s < phase || (s === 5 && real && !dirty && !!(state.settings && state.settings.docs));
+    li.classList.toggle("done", done);
+    li.classList.toggle("now", !done && s === phase);
+  });
+  $("step1").classList.toggle("now", phase === 1);
+  $("step2").classList.toggle("locked", !real); $("step2").classList.toggle("now", phase === 2);
+  $("step3").classList.toggle("locked", !real || gaps.length > 0); $("step3").classList.toggle("now", phase === 3);
+  $("step4").classList.toggle("locked", !real || gaps.length > 0 || !docChosen); $("step4").classList.toggle("now", phase === 4);
+  $("step5").classList.toggle("locked", !real); $("step5").classList.toggle("now", phase === 5);
+  $("wait4").textContent = gaps.length ? "Finish step 2 first." : "Do step 3 first.";
+  const doc = curDoc();
+  $("step4Title").textContent = docChosen ? `Set up and download: ${doc.label}` : "Set up and download";
+  // the drop-down shows the document in hand
+  const pick = $("docPick");
+  if (!pick.options.length) {
+    pick.append(el("option", { value: "", text: "Choose…" }), ...DOCUMENTS.map(d => el("option", { value: d.id, text: d.label })));
+  }
+  [...pick.options].forEach(o => { const d = DOCUMENTS.find(x => x.id === o.value); if (d) o.textContent = (downloadedDocs.has(d.id) ? "✓ " : "") + d.label; });
+  pick.value = docChosen ? look.doc : "";
+  $("goHome").disabled = !real;
+  // step 1
+  const carried = !!fileNow && !!fileNow.carried && real;
+  $("carried").hidden = !carried; $("dropBox").hidden = carried; $("hint1").hidden = carried;
+  if (carried) $("carriedText").textContent = `Your file “${fileNow.name}” came across from ${fileNow.carried}. Go straight to step 2.`;
+  $("drop").classList.toggle("done", real && !!fileNow);
+  $("dropTitle").textContent = real && fileNow ? "Using: " + fileNow.name : "Drop your file here";
+  $("dropSub").textContent = real && fileNow ? "Wrong file? Drop or click to choose another." : "or click to choose · Excel (.xlsx)";
+  lastPhaseD = phase;
+}
+$("docPick").addEventListener("change", e => {
+  if (!e.target.value) { docChosen = false; syncDocSteps(); return; }
+  look.doc = e.target.value; docChosen = true; downloadedDoc = false;
+  quiet = true; renderAll(); quiet = false;
+  setTimeout(() => $("step4").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+});
+
 /* ---------- Document choice ---------- */
 function renderDocSwitch() {
   const box = $("docSwitch");
@@ -3307,12 +3512,12 @@ function renderDocSwitch() {
   DOCUMENTS.forEach(d => box.append(el("button", { type: "button", role: "tab", "aria-selected": d.id === look.doc ? "true" : "false",
     onclick: () => { look.doc = d.id; quiet = true; renderAll(); quiet = false; } }, d.label)));
   const doc = curDoc(), pdf = isPdf(doc), cert = isCert(doc);
-  $("docAbout").textContent = doc.about || "";
+  $("docAbout").textContent = docChosen ? doc.about || "" : "";
   $("eachPageField").hidden = !!doc.onePerPage;
   $("lookGeneral").hidden = pdf || cert;
   $("lookScore").hidden = !pdf;
   $("lookCert").hidden = !cert;
-  $("lookTitle").textContent = pdf ? "Host, paper and spare sheets" : cert ? "Host, names and lining up" : "Logo, event name and layout";
+  $("lookTitle").textContent = pdf ? "Paper" : cert ? "Names and lining up" : "Logo, event name and layout";
   $("reactNote").hidden = pdf || cert || doc.footerNote === "";
   $("pages").hidden = pdf || cert;
   $("pdfView").hidden = !(pdf || cert);
@@ -3320,12 +3525,13 @@ function renderDocSwitch() {
   $("pdfOpen").hidden = true;
   if (!pdf) $("byElement").hidden = true;
   if (!cert) $("byCard").hidden = true;
-  $("download").textContent = `Download ${doc.label} (${pdf || cert ? "PDF" : "Word"})`;
+  $("download").textContent = pdf ? "Or download all judging sheets in one file (PDF)" : cert ? "Or download all certificates in one file (PDF)" : `Download ${doc.label} (Word)`;
+  $("download").classList.toggle("primary", !(pdf || cert));
   $("downloadPdf").hidden = pdf || cert;
   $("downloadPdf").textContent = `Download ${doc.label} (PDF)`;
   $("downloadPdf").title = "For anyone without Microsoft Word: ready to print, but can't be edited";
   $("batchNote").textContent = pdf
-    ? "Think about how you'll print before you download. Using coloured paper for each element? Download in batches with the element buttons below, e.g. all the Containers searches together, so each batch goes on its own colour."
+    ? ""
     : cert
     ? "Think about how you'll print before you download. Download in batches with the card buttons below, so each level (and Sand or Water) is printed together on its own pre-printed cards."
     : doc.id === "judge" || doc.id === "timekeeper"
@@ -3337,51 +3543,180 @@ function renderDocSwitch() {
     : "";
   $("batchNote").hidden = !$("batchNote").textContent;
   $("tablesHelp").textContent = cert
-    ? "Tick the classes to print certificates for. Every dog entered gets one, in alphabetical order of handler; withdrawn dogs are already off the trial tabs. Give each class its date. Use ▲ ▼ to change the order the classes print in."
+    ? "Tick the classes to print certificates for. Every dog entered gets one, in alphabetical order of handler. They print in date order; use ▲ ▼ to change it."
     : pdf
-    ? "Tick the classes to print. Give each class its date and the number of spare sheets, then set up its searches: the element, the judge and (Excellent only) the number of hides. Searches, elements and judges are shared with the Time stewards and Judges sheets."
+    ? "Tick the classes to print, and choose how many spare sheets to print for each search (a few for a small class, more for a big one). Their searches, elements and judges come from step 2. They print in date order; use ▲ ▼ to change it."
     : doc.singleElement
-    ? "Tick the classes to print. Set the number of searches, then choose the element for each one (Other lets you type it) and the judge. Searches, elements and judges are shared with the other judging documents."
+    ? "Tick the classes to print. Their searches, elements and judges come from step 2. They print in date order; use ▲ ▼ to change it."
     : doc.copies
-    ? "Tick the classes to print. Each one starts on its own page, in the order shown. Use ▲ ▼ to move a class. Level, date, session, venue and Trial # are shared with the other documents."
-    : "Tick the tabs to include. Each ticked tab becomes one table, in the order shown. Use ▲ ▼ to move a table. Level, date, session, venue and Trial # are shared with the other documents.";
+    ? "Tick the classes to print. Each one starts on its own page. Set Copies to print more than one. They print in date order; use ▲ ▼ to change it."
+    : "Tick the classes to include. Each ticked class becomes one table. Tables are in date order; use ▲ ▼ to change it.";
 }
 
-/* ---------- Cards ---------- */
-function renderCards() {
-  const ol = $("cards");
+/* ---------- Step 2: trial details (once, for every document) ---------- */
+/* The classes that need details: tabs with entries that are trials (or users' copies of one). */
+function detailTabs() {
+  return state.tabs.filter(t => TRIAL_TAB.test(t.cls) && DOCUMENTS.some(d => t.tables[d.id].usable && t.tables[d.id].rows.length)).sort((a, b) => a.defaultPos - b.defaultPos);
+}
+/* The searches are kept with the judging documents; the judging sheets' settings when the class has one. */
+function detailDoc(tab) { return DOCUMENTS.find(d => d.id === (scoreClass(tab.cls) ? "scoresheet" : "judge")); }
+/* What's still needed for one class, in words. */
+function tabGaps(tab) {
+  const gaps = [];
+  if (!String(tab.level || "").trim()) gaps.push("level");
+  if (!tab.date) gaps.push("date");
+  if (!String(tab.venue || "").trim()) gaps.push("venue");
+  if (tab.name === tab.cls && !cleanCode(tab.trialNo)) gaps.push("Trial #");
+  const doc = detailDoc(tab), sc = isPdf(doc) ? scoreClass(tab.cls) : null;
+  const searches = copiesOf(tab, doc), fixed = fixedElementOf(tab);
+  const noEl = searches.map((c, k) => fixed || String(c.text || "").trim() ? 0 : k + 1).filter(Boolean);
+  const noJudge = searches.map((c, k) => String(c.judge || "").trim() ? 0 : k + 1).filter(Boolean);
+  const nameOf = k => { const c = searches[k - 1] || {}; return fixed || c.text || (searches.length === 5 && k === 5 ? "the 5th search" : `search ${k}`); };
+  const nums = a => { const n = a.map(nameOf); return n.length === searches.length && n.length > 1 ? "every search" : listWords(n); };
+  if (noEl.length) gaps.push(`element for ${nums(noEl)}`);
+  if (noJudge.length) gaps.push(`judge for ${nums(noJudge)}`);
+  if (sc && sc.sheet.hides === "operator") {
+    const noHides = searches.map((c, k) => c.hides ? 0 : k + 1).filter(Boolean);
+    if (noHides.length) gaps.push(`number of hides for ${nums(noHides)}`);
+    else if (sc.sheet.hideSplit && searches.reduce((a, c) => a + (Number(c.hides) || 0), 0) !== sc.sheet.hideSplit.reduce((a, b) => a + b, 0)) gaps.push("numbers of hides that add up to " + sc.sheet.hideSplit.reduce((a, b) => a + b, 0));
+  }
+  return gaps;
+}
+/* Everything still needed before printing: [{ who, gaps }]. Empty when step 2 is complete. */
+function detailGaps() {
+  if (!state || state.isExample) return [];
+  const out = [];
+  const og = [];
+  if (!orgIdNow() && !(look.org && look.org.name)) og.push("organisation");
+  if (og.length) out.push({ who: "Organisation", gaps: og });
+  detailTabs().forEach(tab => { const g = tabGaps(tab); if (g.length) out.push({ who: `${tab.level || tab.name} (${tab.name})`, gaps: g }); });
+  return out;
+}
+const listWords = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+function renderDetailStatus() {
+  const box = $("detailStatus"); if (!box) return;
+  box.textContent = "";
+  if (!state || state.isExample) return;
+  const gaps = detailGaps();
+  const ul = el("ul", { class: "dstat" });
+  if (!gaps.length) ul.append(el("li", { class: "ok" }, el("b", { text: "✓ All the trial details are in." }), " Choose a document in step 3."));
+  else gaps.forEach(g => ul.append(el("li", {}, el("b", { text: g.who + ": " }), "still needed: " + listWords(g.gaps) + ".")));
+  box.append(ul);
+}
+/* Each class card's "Still needed" line, refreshed as things are typed (without redrawing the cards). */
+let gapRefreshers = [], cardRefreshers = new Map();
+/* A date or venue entered on one class fills in the classes below it that haven't been given their own:
+   same date for the same trial number, a day later for each trial number higher (trial 2 is usually the next day). */
+const trialNumOf = tab => { const m = /([1-9])$/.exec(tab.cls); return m ? Number(m[1]) : 1; };
+function addDays(iso, n) {
+  const d = parseISODate(iso); if (!d) return "";
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function fillOnward() {
+  // Recompute every date and venue that was filled in for the user (never one they typed): from the nearest class
+  // above with the same trial number, or else the nearest class above, a day later for each trial number higher.
+  const list = detailTabs();
+  list.forEach((tab, i) => {
+    const above = list.slice(0, i).reverse();
+    let changed = false;
+    if (!tab.date || tab.dateAuto) {
+      const ref = above.find(x => x.date && trialNumOf(x) === trialNumOf(tab)) || above.find(x => x.date);
+      const d = ref ? addDays(ref.date, trialNumOf(tab) - trialNumOf(ref)) : "";
+      if (d && d !== tab.date) { tab.date = d; tab.dateAuto = true; changed = true; }
+    }
+    if (!tab.venue || tab.venueAuto) {
+      const ref = above.find(x => x.venue && x.date === tab.date) || above.find(x => x.venue);
+      if (ref && ref.venue !== tab.venue) { tab.venue = ref.venue; tab.venueAuto = true; changed = true; }
+    }
+    if (changed && cardRefreshers.has(tab)) cardRefreshers.get(tab)();
+  });
+  refreshGaps(); markDirty(); renderPreview();
+}
+function refreshGaps() { gapRefreshers.forEach(fn => fn()); renderDetailStatus(); syncDocSteps(); }
+function renderDetails() {
+  const ol = $("detailCards");
   ol.textContent = "";
-  const doc = curDoc();
-  state.tabs.forEach((tab, i) => {
-    const t = tab.tables[doc.id], n = t.rows.length;
-    const on = tab.include[doc.id];
-    const noSheet = (isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls));
-    const disabled = !t.usable || !n || noSheet;
-    const id = "c" + i;
+  gapRefreshers = []; cardRefreshers = new Map();
+  const list = detailTabs();
+  list.forEach((tab, j) => {
+    const i = state.tabs.indexOf(tab), id = "c" + i;
     const titleOut = el("p", { class: "title-out" }, "Title: ", el("b", { text: titleText(titleParts(tab.level, tab.date, tab.session)) }));
     const dayOut = el("i", { text: fullDay(tab.date) });
-    const refresh = () => { titleOut.lastChild.textContent = titleText(titleParts(tab.level, tab.date, tab.session)); dayOut.textContent = fullDay(tab.date); renderPreview(); };
-
+    const gapsOut = el("p", { class: "gaps" });
+    const paintGaps = () => { const g = tabGaps(tab); gapsOut.className = "gaps" + (g.length ? "" : " ok"); gapsOut.textContent = g.length ? "Still needed: " + listWords(g) + "." : "✓ Complete"; };
+    gapRefreshers.push(paintGaps);
+    const showGaps = () => { paintGaps(); renderDetailStatus(); syncDocSteps(); };
+    const refresh = () => { titleOut.lastChild.textContent = titleText(titleParts(tab.level, tab.date, tab.session)); dayOut.textContent = fullDay(tab.date); showGaps(); renderPreview(); };
     const level = el("input", { type: "text", value: tab.level, id: id + "l", autocomplete: "off", oninput: e => { tab.level = e.target.value; refresh(); } });
-    const date = el("input", { type: "date", value: tab.date, id: id + "d", oninput: e => { tab.date = e.target.value; venueFromDay(tab); refresh(); if (typeof trialWarn !== "undefined") trialWarn.textContent = trialText(); } });
+    const date = el("input", { type: "date", value: tab.date, id: id + "d", oninput: e => { tab.date = e.target.value; tab.dateAuto = false; refresh(); trialWarn.textContent = trialText(); },
+      onchange: () => fillOnward() });
     const session = el("select", { id: id + "s", onchange: e => { tab.session = e.target.value; refresh(); } },
       el("option", { value: "", text: "—" }), LAYOUT.sessions.map(s => el("option", { value: s, text: s })));
     session.value = tab.session;
-    const prev = state.tabs.slice(0, i).reverse().find(x => x.include[doc.id]);
-    const same = el("button", { class: "small", type: "button", disabled: !prev, title: "Use the date, session and venue of the table above",
-      onclick: () => { if (!prev) return; tab.date = prev.date; tab.session = prev.session; tab.venue = prev.venue; renderCards(); renderPreview(); } }, "Same as above");
     let venueBefore = tab.venue || "";
     const venue = el("input", { type: "text", value: tab.venue || "", id: id + "v", maxlength: 80, autocomplete: "off",
       onfocus: () => { venueBefore = tab.venue || ""; },
-      oninput: e => { tab.venue = e.target.value; markDirty(); },
-      onchange: e => { shareVenue(tab, venueBefore); venueBefore = tab.venue; } });
+      oninput: e => { tab.venue = e.target.value; tab.venueAuto = false; markDirty(); showGaps(); },
+      onchange: () => { fillOnward(); venueBefore = tab.venue; } });
     const others = () => state.tabs.filter(x => x.cls !== tab.cls && cleanCode(x.trialNo)).map(x => ({ name: x.name, trialNo: x.trialNo }));
     const trialText = () => trialNoProblem(tab.trialNo, orgIdNow(), others()) || trialNoDateNote(tab.trialNo, orgIdNow(), tab.date);
     const trialWarn = el("p", { class: "card-note", text: trialText() });
     const trialNo = el("input", { type: "text", value: tab.trialNo || "", id: id + "t", maxlength: 16, autocomplete: "off", placeholder: "e.g. DF10261",
-      oninput: e => { tab.trialNo = e.target.value; trialWarn.textContent = ""; markDirty(); },
-      onchange: e => { tab.trialNo = fixTrialNo(e.target.value, orgIdNow()); e.target.value = tab.trialNo; trialWarn.textContent = trialText(); markDirty(); } });
+      oninput: e => { tab.trialNo = e.target.value; trialWarn.textContent = ""; markDirty(); showGaps(); },
+      onchange: e => { tab.trialNo = fixTrialNo(e.target.value, orgIdNow()); e.target.value = tab.trialNo; trialWarn.textContent = trialText(); markDirty(); showGaps(); } });
+    const n = Math.max(...DOCUMENTS.map(d => tab.tables[d.id].rows.length));
+    const li = el("li", { class: "card" },
+      el("div", { class: "card-top" },
+        el("span", { class: "tabname", text: tab.name }),
+        el("span", { class: "count", text: `${n} ${n === 1 ? "team" : "teams"}${tab.name !== tab.cls ? ` · your copy of ${tab.cls}` : ""}` })),
+      el("div", { class: "fields" },
+        el("label", { class: "field", for: id + "l" }, el("span", { text: "Level" }), level),
+        el("label", { class: "field", for: id + "d" }, el("span", {}, "Date ", dayOut), date),
+        el("label", { class: "field", for: id + "s" }, el("span", { text: "Session (optional)" }), session),
+        el("label", { class: "field venue", for: id + "v" }, el("span", { text: "Venue" }), venue),
+        el("label", { class: "field", for: id + "t" }, el("span", { text: tab.name === tab.cls ? "Trial #" : "Trial # (optional for a copy)" }), trialNo),
+        trialWarn,
+        titleOut),
+      copiesBlock(tab, id, detailDoc(tab), true),
+      gapsOut);
+    cardRefreshers.set(tab, () => { date.value = tab.date || ""; venue.value = tab.venue || ""; refresh(); });
+    ol.append(li);
+    paintGaps();
+  });
+  if (!list.length) ol.append(el("li", { class: "card-note", text: "No trial tabs with entries were found in this file." }));
+  renderDetailStatus();
+}
 
+/* ---------- Step 4: the classes in the chosen document ---------- */
+/* Judging sheets: how many spare sheets per search to print for the class (0–9), asked when printing them. */
+function spareField(tab, id) {
+  const max = SCORE_SETTINGS.maxSpares;
+  const sel = el("select", { id: id + "p", class: "spares" + (SPARE_RE.test(String(tab.spares ?? "")) ? "" : " needed"), "aria-label": `Spare judging sheets for ${tab.name}`,
+    onchange: e => { tab.spares = e.target.value; e.target.classList.toggle("needed", !e.target.value); markDirty(); renderPreview(); } },
+    el("option", { value: "", text: "Choose…" }), Array.from({ length: max + 1 }, (_, n) => el("option", { value: String(n), text: n === 0 ? "No spare sheets" : `${n} spare${n === 1 ? "" : "s"} for each search` })));
+  sel.value = String(tab.spares ?? "");
+  return el("label", { class: "field spare-field", for: id + "p" },
+    el("span", { text: "Do you want to print spare judging sheets for each search with the available information pre-entered? If so, how many?" }), sel);
+}
+function searchSummary(tab) {
+  const s = copiesOf(tab, detailDoc(tab)), fixed = fixedElementOf(tab);
+  return s.map((c, k) => `${k + 1}. ${fixed || c.text || "?"}${c.judge ? ` – ${c.judge}` : ""}${c.hides ? ` (${c.hides} ${Number(c.hides) === 1 ? "hide" : "hides"})` : ""}`).join(" · ");
+}
+function renderCards() {
+  renderDetails();
+  const ol = $("cards");
+  ol.textContent = "";
+  const doc = curDoc();
+  const listed = listedTabs();
+  listed.forEach((tab, pos) => {
+    const i = state.tabs.indexOf(tab);
+    const t = tab.tables[doc.id], n = t.rows.length;
+    const on = tab.include[doc.id];
+    const noSheet = (isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls));
+    const disabled = !t.usable || !n || noSheet;
+    if (disabled && !TRIAL_TAB.test(tab.cls)) return;   // tabs that are never printed (Emails, Paid…) aren't listed
+    const id = "k" + i;
     const notes = [];
     if (!t.usable) notes.push("This tab doesn't have the columns needed (Handler, Dog Pet Name…).");
     else if (!n) notes.push("No entries on this tab.");
@@ -3389,30 +3724,37 @@ function renderCards() {
     else if (noSheet) notes.push(parseClass(tab.cls) ? "There's no judging sheet for this class yet." : "Not a class tab, so there's no judging sheet for it.");
     else if (isCert(doc) && tab.name !== tab.cls) notes.push(`Your copy of ${tab.cls}. Tick either this tab or ${tab.cls}, not both, or every dog gets two certificates.`);
     else if (t.missing.length) notes.push(`Not found on this tab, left blank: ${t.missing.join(", ")}.`);
-
+    const judging = doc.copyGroup === "judging";
     const li = el("li", { class: "card" + (on ? "" : " off") },
       el("div", { class: "card-top" },
         el("label", { class: "inc" },
           el("input", { type: "checkbox", checked: on, disabled, onchange: e => { tab.include[doc.id] = e.target.checked; renderCards(); renderPreview(); } }),
           el("span", { class: "tabname", text: tab.name })),
-        el("span", { class: "count", text: t.usable ? `${n} ${n === 1 ? "dog" : "dogs"}${n && !isPdf(doc) && !isCert(doc) ? ` · ${t.rows.filter(r => r.reactive).length} reactive` : ""}${n && doc.columns.some(c => c.kind === "photos") ? ` · ${t.rows.filter(r => r.noPhotos).length} no photos` : ""}` : "" }),
+        el("span", { class: "count", text: t.usable ? `${n} ${n === 1 ? "team" : "teams"}${n && !isPdf(doc) && !isCert(doc) ? ` · ${t.rows.filter(r => r.reactive).length} reactive` : ""}${n && doc.columns.some(c => c.kind === "photos") ? ` · ${t.rows.filter(r => r.noPhotos).length} no photos` : ""}` : "" }),
         el("span", { class: "move" },
-          el("button", { class: "icon", type: "button", "aria-label": `Move ${tab.name} up`, disabled: i === 0, onclick: () => move(i, -1) }, "▲"),
-          el("button", { class: "icon", type: "button", "aria-label": `Move ${tab.name} down`, disabled: i === state.tabs.length - 1, onclick: () => move(i, 1) }, "▼"))),
-      el("div", { class: "fields" },
-        el("label", { class: "field", for: id + "l" }, el("span", { text: "Level" }), level),
-        el("label", { class: "field", for: id + "d" }, el("span", {}, "Date ", dayOut), date),
-        el("label", { class: "field", for: id + "s" }, el("span", { text: "Session" }), session),
-        same,
-        el("label", { class: "field venue", for: id + "v" }, el("span", { text: "Venue" }), venue),
-        el("label", { class: "field", for: id + "t" }, el("span", { text: "Trial #" }), trialNo),
-        trialWarn,
-        titleOut),
-      doc.copies && on && !disabled ? copiesBlock(tab, id, doc) : null,
+          el("button", { class: "icon", type: "button", "aria-label": `Move ${tab.name} up`, disabled: pos === 0, onclick: () => move(tab, -1) }, "▲"),
+          el("button", { class: "icon", type: "button", "aria-label": `Move ${tab.name} down`, disabled: pos === listed.length - 1, onclick: () => move(tab, 1) }, "▼"))),
+      on && !disabled ? el("p", { class: "sum", text: titleText(titleParts(tab.level, tab.date, tab.session)) + (tab.venue ? ` · ${tab.venue}` : "") }) : null,
+      on && !disabled && judging ? el("p", { class: "sum", text: "Searches: " + searchSummary(tab) + " (set in step 2)" }) : null,
+      doc.copies && on && !disabled && !judging ? copiesBlock(tab, id, doc) : null,
+      isPdf(doc) && on && !disabled ? spareField(tab, id) : null,
       isCert(doc) && on && !disabled && look.certJudges ? el("p", { class: "title-out" }, "Judges: ", el("b", { text: certJudgeNames(tab.copies.judging).join(", ") || "none typed yet" })) : null,
       notes.length ? el("p", { class: "card-note", text: notes.join(" ") }) : null);
     ol.append(li);
   });
+  $("resetOrder").hidden = !state.customOrder;
+  // Quick ticks: everything, nothing, or just one level (e.g. all the Advanced classes together).
+  const qt = $("quickTicks"); qt.textContent = "";
+  const can = listed.filter(tab => { const t = tab.tables[doc.id]; return t.usable && t.rows.length && !((isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls))); });
+  const setTicks = fn => { can.forEach(tab => { tab.include[doc.id] = fn(tab); }); renderCards(); renderPreview(); };
+  const levelOf = tab => String(tab.level || "").replace(/\s+\d+$/, "").trim();
+  const levels = [...new Set(can.map(levelOf).filter(Boolean))];
+  if (can.length > 1) {
+    qt.append(el("button", { class: "small", type: "button", onclick: () => setTicks(() => true) }, "Tick all"),
+      el("button", { class: "small", type: "button", onclick: () => setTicks(() => false) }, "Untick all"));
+    if (levels.length > 1) levels.forEach(l => qt.append(el("button", { class: "small", type: "button", onclick: () => setTicks(tab => levelOf(tab) === l) }, `Only ${l}`)));
+  }
+  syncDocSteps();
 }
 
 /* Venue: classes on the same day usually share one, so it's filled in for them; any can be typed over. */
@@ -3431,8 +3773,17 @@ function venueFromDay(tab) {
 }
 
 /* Copies and element lines (callboards, judges, time stewards, score sheets). */
-function copiesBlock(tab, id, doc) {
+function copiesBlock(tab, id, doc, details = false) {
   const copies = copiesOf(tab, doc), maxN = doc.maxCopies || MAX_COPIES;
+  if (details) {
+    // Step 2: the class's usual searches, each with its element, judge and (Excellent) number of hides.
+    const rows = copies.map((c, k) => searchRow(tab, copies, c, k, id, doc, true));
+    return el("div", { class: "copies" },
+      el("p", { class: "copies-title", text: "Searches" }),
+      el("div", { class: "copy-list" }, rows),
+      isPdf(doc) ? drawBox(tab, copies) : null,
+      isPdf(doc) ? hidesWarning(tab, copies) : null);
+  }
   const single = !!doc.singleElement;
   const count = el("input", { type: "number", min: 1, max: maxN, value: copies.length, id: id + "n",
     onchange: e => {
@@ -3477,7 +3828,7 @@ function drawBox(tab, copies) {
   const note = drawNotes.get(tab.name);
   return el("div", { class: "drawbox" },
     el("button", { class: "small", type: "button", disabled: !!(note && note.kind === "busy"),
-      title: "Look up this class's Trial # in SSANZ Hide Draw and fill in the hides", onclick: () => hidesFromDraw(tab, copies) }, "Get hides from SSANZ Hide Draw"),
+      title: "Look up this class's Trial # in SSANZ Hide Draw and fill in the number of hides for each search", onclick: () => hidesFromDraw(tab, copies) }, "Get the number of hides from SSANZ Hide Draw"),
     el("a", { href: hideDrawLink(tab.trialNo), target: "_blank", rel: "noopener" }, "Open SSANZ Hide Draw"),
     note ? el("p", { class: note.kind, role: "status", text: note.text }) : null);
 }
@@ -3497,7 +3848,7 @@ function matchDraw(copies, searches) {
   const k = copies.findIndex((c, i) => !used.has(i));
   hides[k] = want["5th search"];
   const t = String(copies[k].text || "").trim();
-  return { hides, fifth: `Search ${k + 1}${t ? ` (${t})` : ""}` };
+  return { hides, fifth: t ? `The second ${t} search` : "The last search" };
 }
 async function hidesFromDraw(tab, copies) {
   const say = (kind, text) => { drawNotes.set(tab.name, { kind, text }); renderCards(); };
@@ -3511,15 +3862,15 @@ async function hidesFromDraw(tab, copies) {
     const res = await fetch(`${HIDE_DRAW.script}?action=lookup&trial=${encodeURIComponent(no)}`);
     r = await res.json();
   } catch (e) {
-    return say("stop", "SSANZ Hide Draw couldn't be reached. Check your internet connection and try again, or choose the hides yourself from the printed draw.");
+    return say("stop", "SSANZ Hide Draw couldn't be reached. Check your internet connection and try again, or choose the number of hides yourself from the printed draw.");
   }
-  if (!r || !r.ok) return say("stop", ((r && r.problems) || []).map(p => p.text).join(" ") || "SSANZ Hide Draw didn't answer. Try again later, or choose the hides yourself from the printed draw.");
+  if (!r || !r.ok) return say("stop", ((r && r.problems) || []).map(p => p.text).join(" ") || "SSANZ Hide Draw didn't answer. Try again later, or choose the number of hides yourself from the printed draw.");
   if (!r.draw) return say("stop", `Trial # ${no} hasn't been drawn yet. Draw it in SSANZ Hide Draw, then come back and try again. Check the Trial # is the Excellent trial's.`);
   const fit = matchDraw(copies, r.draw.searches);
   if (fit.problem) return say("stop", fit.problem);
   copies.forEach((c, k) => { c.hides = String(fit.hides[k]); });
   markDirty();
-  say("ok", `Filled in from draw ${r.draw.id} for Trial # ${r.draw.trial}${r.draw.at ? `, drawn ${r.draw.at}` : ""}${r.draw.by ? ` by ${r.draw.by}` : ""}. ${fit.fifth} is the 5th search. If your extra search is a different one, swap the hides of the two searches with the same element.`);
+  say("ok", `Filled in from draw ${r.draw.id} for Trial # ${r.draw.trial}${r.draw.at ? `, drawn ${r.draw.at}` : ""}${r.draw.by ? ` by ${r.draw.by}` : ""}. ${fit.fifth} is the 5th search. If your extra search is a different one, swap the numbers of hides of the two searches with the same element.`);
   renderPreview();
 }
 
@@ -3535,7 +3886,7 @@ function hidesWarning(tab, copies) {
   if (total <= want && chosen < copies.length) return null;   // still choosing, and not over yet
   if (total === want) return null;
   return el("p", { class: "warnbox hides-check", role: "status" },
-    el("b", { text: `Please double-check the hides: they add up to ${total}, not ${want}. ` }),
+    el("b", { text: `Please double-check the numbers of hides: they add up to ${total}, not ${want}. ` }),
     `Excellent has ${want} hides in total over the five searches (${sc.sheet.hideSplit.join(", ")}). Check each search against the numbers drawn for the trial.`);
 }
 
@@ -3544,11 +3895,11 @@ function hidesWarning(tab, copies) {
    Other opens a box to type the element. On the judging sheets, a typed element that isn't one of the
    usual ones also asks for its search time. */
 const OTHER = "__other__";
-function searchRow(tab, copies, c, k, id, doc) {
+function searchRow(tab, copies, c, k, id, doc, details = false) {
   const cid = `${id}e${k}`;
   const fixed = fixedElementOf(tab);
   const sc = isPdf(doc) ? scoreClass(tab.cls) : null;
-  const label = el("span", { class: "copy-label", text: `Search ${k + 1}` });
+  const label = el("span", { class: "copy-label", text: `Search ${k + 1}`, hidden: details });
   const judge = el("input", { type: "text", class: "judge", id: cid + "j", value: c.judge || "", maxlength: doc.judgeMaxChars || 25, autocomplete: "off", placeholder: "Judge's name",
     "aria-label": `${label.textContent}: judge's name (leave blank to write it in)`, oninput: e => { c.judge = e.target.value; renderPreview(); } });
   // Buried Hides: the element comes from the class (Sand, Water, Sand + Water).
@@ -3569,7 +3920,7 @@ function searchRow(tab, copies, c, k, id, doc) {
       renderCards(); renderPreview();
       const next = c.mode === "other" ? $(cid + "t") : $(cid + "m"); if (next) next.focus();
     } },
-    el("option", { value: "", text: "Choose…" }), choices.map(v => el("option", { value: v, text: v })), el("option", { value: OTHER, text: "Other" }));
+    el("option", { value: "", text: "Choose the element…" }), choices.map(v => el("option", { value: v, text: v })), el("option", { value: OTHER, text: "Other" }));
   pick.value = c.mode === "other" ? OTHER : (c.text || "");
   const parts = [label, pick];
   if (c.mode === "other") {
@@ -3597,7 +3948,7 @@ function searchRow(tab, copies, c, k, id, doc) {
     const hideChoices = [...new Set(sc.sheet.hideSplit || [1, 2, 3])].sort((a, b) => a - b);
     const sel = el("select", { id: cid + "h", class: "hides", "aria-label": `${label.textContent}: number of hides`,
       onchange: e => { c.hides = e.target.value; renderCards(); renderPreview(); const again = $(cid + "h"); if (again) again.focus(); } },
-      el("option", { value: "", text: "Hides…" }), hideChoices.map(h => el("option", { value: String(h), text: `${h} ${h === 1 ? "hide" : "hides"}` })));
+      el("option", { value: "", text: "Number of hides…" }), hideChoices.map(h => el("option", { value: String(h), text: `${h} ${h === 1 ? "hide" : "hides"}` })));
     sel.value = String(c.hides || "");
     parts.push(sel);
   }
@@ -3645,20 +3996,33 @@ function copyRow(tab, c, k, id, doc) {
   return el("div", { class: "copy" + cls }, parts);
 }
 
-function move(i, d) {
-  const j = i + d, tabs = state.tabs;
-  if (j < 0 || j >= tabs.length) return;
-  [tabs[i], tabs[j]] = [tabs[j], tabs[i]];
+function move(tab, d) {
+  // Moving a class switches from date order to the user's own order, starting from the order shown.
+  const shown = listedTabs();
+  if (!state.customOrder) { const rest = state.tabs.filter(x => !shown.includes(x)); state.tabs = [...shown, ...rest]; state.customOrder = true; }
+  const list = listedTabs(), i = list.indexOf(tab), j = i + d;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const a = state.tabs.indexOf(list[i]), b = state.tabs.indexOf(list[j]);
+  [state.tabs[a], state.tabs[b]] = [state.tabs[b], state.tabs[a]];
   renderCards(); renderPreview();
   const btn = $("cards").children[j]?.querySelector(`.move button:nth-child(${d < 0 ? 1 : 2})`);
   if (btn && !btn.disabled) btn.focus();
 }
+/* The classes listed in step 4, in print order. */
+function listedTabs() { return printOrder(state.tabs).filter(tab => TRIAL_TAB.test(tab.cls)); }
 
 /* ---------- What gets printed ---------- */
 function chosen() {
   if (!state) return [];
   const doc = curDoc();
-  return state.tabs.filter(t => t.include[doc.id] && t.tables[doc.id].usable && t.tables[doc.id].rows.length && (!isPdf(doc) || scoreClass(t.cls)) && (!isCert(doc) || certCard(t.cls)));
+  return printOrder(state.tabs.filter(t => t.include[doc.id] && t.tables[doc.id].usable && t.tables[doc.id].rows.length && (!isPdf(doc) || scoreClass(t.cls)) && (!isCert(doc) || certCard(t.cls))));
+}
+/* Print order: by date, then session (AM before PM), then the usual order of levels (Nosework, then Buried Hides;
+   Novice → Premium; trial 1 before trial 2), until the user moves a class with ▲ ▼ (owner, Dec 2026). */
+function printOrder(tabs) {
+  if (state && state.customOrder) return tabs.slice().sort((a, b) => state.tabs.indexOf(a) - state.tabs.indexOf(b));
+  const ses = s => { const i = LAYOUT.sessions.indexOf(s); return i < 0 ? -1 : i; };
+  return tabs.slice().sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")) || ses(a.session) - ses(b.session) || a.defaultPos - b.defaultPos);
 }
 /* One item per printed table: each copy of a class is its own item. */
 function printItems() {
@@ -3739,8 +4103,14 @@ function renderScorePreview() {
 const GROUP_ORDER = [...Object.keys(SCORE_SETTINGS.elements), "Sand + Water"];
 const groupRank = g => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? GROUP_ORDER.length : i; };
 const groupsOf = sets => [...new Set(sets.map(s => s.group))].sort((a, b) => groupRank(a) - groupRank(b) || a.localeCompare(b));
-const pagesFor = sets => sets.reduce((a, s) => a + (look.paper === "A5" ? s.dogs.length : Math.ceil(s.dogs.length / 2)), 0);
+const pagesFor = sets => { const n = sets.reduce((a, s) => a + s.dogs.length, 0); return look.paper === "A5" ? n : Math.ceil(n / 2); };
 let colourKey = "";
+/* "NWAdv2 10 · NWAdv1 14 · NWExc1 8": the sheets (with spares) each class has in one element's file. */
+function perClass(part) {
+  const m = new Map();
+  part.forEach(s => m.set(s.className, (m.get(s.className) || 0) + s.dogs.length));
+  return [...m].map(([c, n]) => `${c} ${n}`).join(" · ");
+}
 function renderByElement(sets, problems) {
   const groups = groupsOf(sets);
   // Colour boxes: only rebuilt when the elements change, so typing isn't interrupted.
@@ -3759,8 +4129,8 @@ function renderByElement(sets, problems) {
     const part = sets.filter(s => s.group === g), colour = String(look.paperColours[g] || "").trim();
     const n = part.reduce((a, s) => a + s.dogs.length, 0), pages = pagesFor(part);
     list.append(el("button", { type: "button", disabled: state.isExample || problems.length > 0, onclick: () => checkDetails(() => downloadGroup(g)) },
-      el("span", {}, colour ? el("span", { class: "swatch", style: `background:${colour.replace(/[^a-zA-Z]/g, "").toLowerCase()}` }) : null, `${g}${colour ? ` – ${colour} paper` : ""}`),
-      el("small", { text: `${n} ${n === 1 ? "sheet" : "sheets"} · ${pages} ${look.paper} ${pages === 1 ? "page" : "pages"}` })));
+      el("span", {}, colour ? el("span", { class: "swatch", style: `background:${colour.replace(/[^a-zA-Z]/g, "").toLowerCase()}` }) : null, `All ${g} sheets, every class${colour ? ` · ${colour} paper` : ""}`),
+      el("small", { text: perClass(part) + ` · ${n} ${n === 1 ? "sheet" : "sheets"} on ${pages} ${look.paper} ${pages === 1 ? "page" : "pages"}` })));
   });
   $("byElement").hidden = groups.length < 2;
 }
@@ -4065,11 +4435,12 @@ $("reactNote").textContent = LAYOUT.reactive.footerNote
 const ORG_OWN = "__own";
 function orgIdNow() { return look.org ? look.org.id : ""; }
 function setHostFromOrg(oldName) {
-  // The host club follows the organisation unless the user has typed something different.
+  // The host club is the organisation's name from the list (owner, Dec 2026), so it's never typed separately.
   const name = look.org ? look.org.name : "";
-  if (!look.host || look.host === oldName || look.host === EXAMPLE_HOST) { look.host = name; $("host").value = name; $("certHost").value = name; }
+  look.host = name; $("host").value = name; $("certHost").value = name;
 }
 function syncOrg() {
+  if (look.org) setHostFromOrg();
   const sel = $("org");
   if (!sel.options.length) {
     sel.append(new Option("Choose your organisation…", ""));
@@ -4090,7 +4461,7 @@ function syncOrg() {
     out.className = bad ? "note bad" : "note";
     out.append(bad || "Check the name and Org Ref ID against the ", bad ? "" : el("a", { href: ORG_PAGE, target: "_blank", rel: "noopener", text: "SSANZ organisations page" }), bad ? "" : ".");
   } else {
-    out.append(`Org Ref ID ${o.id}. Each class's Trial # starts with ${shownPrefix(o.id)}.`);
+    out.append(`Org Ref ID ${o.id}. Each class's Trial # starts with ${shownPrefix(o.id)}. “${o.name}” is printed as the host club on the judging sheets and certificates.`);
   }
 }
 $("org").addEventListener("change", e => {
@@ -4114,7 +4485,7 @@ syncOrg();
 $("host").addEventListener("input", e => { look.host = e.target.value; $("certHost").value = look.host; renderPreview(); });
 document.querySelectorAll("input[name=paper]").forEach(r => r.addEventListener("change", e => { if (e.target.checked) { look.paper = e.target.value; renderPreview(); } }));
 
-$("resetOrder").addEventListener("click", () => { if (!state) return; state.tabs.sort((a, b) => a.defaultPos - b.defaultPos); renderCards(); renderPreview(); });
+$("resetOrder").addEventListener("click", () => { if (!state) return; state.customOrder = false; state.tabs.sort((a, b) => a.defaultPos - b.defaultPos); renderCards(); renderPreview(); });
 $("fillDown").addEventListener("click", () => {
   if (!state) return;
   const first = state.tabs.find(t => t.include[look.doc] && t.date);
@@ -4172,6 +4543,7 @@ const DOC_WORDS = { catalogue: "running order", callboard: "callboard", timekeep
 let dirty = false, quiet = false;
 
 function markDirty() {
+  if (state && !state.isExample && $("detailCards")) refreshGaps();
   if (quiet || !state || state.isExample) return;
   dirty = true;
   renderSaveBar();
@@ -4183,9 +4555,10 @@ function renderSaveBar() {
   $("toLists").disabled = !real;
   $("saveBar").hidden = !real;
   $("saveState").textContent = !real ? "" : dirty
-    ? "Unsaved changes. Save progress to keep them in your trial spreadsheet."
+    ? "You have unsaved changes: save your file before you leave this page."
     : state.settings && state.settings.docs ? `All changes saved (${state.settings.docs.savedAt}).` : "Nothing to save yet.";
   $("saveBar").classList.toggle("dirty", !!(real && dirty));
+  syncDocSteps();
   if (real && state.settings) $("saveProgress").title = `Saves as “${fileNameFor(shortName(), "Trial Data", (Number(state.settings.version) || 0) + 1, ".xlsx")}”`;
 }
 // window.mailtoOpening: set for a moment when an email link is clicked (Report a problem), which isn't leaving the page.
@@ -4571,7 +4944,21 @@ async function saveAndGo(to, label) {
   $("saveState").textContent = `Saved as “${done.filename}”. Opening ${label}…`;
   HANDOVER.send(done.buf, done.filename, to, "documents", true);
 }
-$("continueResults").addEventListener("click", () => saveAndGo("results", "Results Sheets"));
+$("continueResults").addEventListener("click", () => {
+  const gaps = detailGaps();
+  if (gaps.length) {
+    $("saveState").textContent = "Results Sheets needs every trial detail first. Still needed: " + gaps.map(g => `${g.who}: ${listWords(g.gaps)}`).join("; ") + ". Fill them in in step 2.";
+    $("step2").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  saveAndGo("results", "Results Sheets");
+});
+$("goHome").addEventListener("click", async () => {
+  SAVE_BTNS.concat("goHome").forEach(id => { $(id).disabled = true; });
+  const done = await saveProgress();
+  if (done) setTimeout(() => { window.location.href = "index.html"; }, 600);
+  else { SAVE_BTNS.concat("goHome").forEach(id => { $(id).disabled = false; }); }
+});
 $("toLists").addEventListener("click", () => saveAndGo("lists", "Trial Lists"));
 // From a stop that sends the user to Trial Lists: open the same file there (unchanged, so nothing new to download).
 let lastFile = null;
@@ -4582,6 +4969,8 @@ const openInListsAction = () => lastFile ? [{ label: "Open this file in Trial Li
 
 /* Record which documents were made from which version of each tab, for the reprint list. */
 function recordMade(docId, tabs) {
+  downloadedDoc = true; downloadedDocs.add(docId);
+  setTimeout(() => { const n = $("actionNote"); if (n && !/choose the next document/.test(n.textContent)) n.textContent = (n.textContent ? n.textContent + " " : "") + "✓ Downloaded. Choose the next document in step 3, or save your file in step 5."; }, 50); setTimeout(syncDocSteps, 0);
   if (!state || state.isExample || !state.fps) return;
   tabs.forEach(t => {
     state.made[t.name] = state.made[t.name] || {};
@@ -4606,7 +4995,10 @@ async function handleFile(file) {
     await wb.xlsx.load(await file.arrayBuffer());
     if (run !== busy) return;
     lastFile = file;
+    fileNow = { name: file.name, carried: handed && handed.file === file ? handed.from : null };
+    docChosen = false; downloadedDoc = false; downloadedDocs.clear();
     await openWorkbook(wb, file.name);
+    syncDocSteps();
   } catch (err) {
     showStop("Something went wrong", [{ type: "stop", text: String(err.message || err), fix: "Drop the file in again. If it happens again, go back to your most recent downloaded copy." }]);
   }
@@ -4698,9 +5090,19 @@ state.tabs.forEach(t => {
   if (t.name === "NWExc1") t.copies.judging[4].text = "Exterior";
 });
 quiet = true; renderAll(); quiet = false; renderSaveBar();
-$("fileName").textContent = "This preview uses made-up tabs so you can see how it works. Drop a real file above to replace it.";
+{
+  const copy = $("pages").cloneNode(true);
+  copy.removeAttribute("id"); copy.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  $("exampleBox").appendChild(copy);
+}
+syncDocSteps();
 /* Arrived from Trial Lists with the file: open it as if it had been dropped in. */
-(() => { const h = HANDOVER.take(); if (!h) return; HANDOVER.note(h); if (h.file) handleFile(h.file); })();
+(() => {
+  const h = HANDOVER.take(); if (!h) return;
+  if (!h.file) { HANDOVER.note(h); return; }
+  handed = { file: h.file, from: (HANDOVER.PAGES[h.from] || [, "the last step"])[1] };
+  handleFile(h.file);
+})();
 }
 
 </script>

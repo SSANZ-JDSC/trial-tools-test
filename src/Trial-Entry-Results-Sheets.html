@@ -150,6 +150,21 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .help h3 { font-family: var(--font-display); font-size: 17px; margin: 0; }
 .help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); max-width: 66ch; }
 .help li b { color: var(--ink); }
+.stepcards { display: grid; gap: 28px; }
+.filerow .dot { color: transparent; }
+.filerow.ok .dot { color: var(--accent-ink); }
+.zipstep { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--act-line); }
+.zipstep b { display: block; font-size: 17px; }
+.zipstep small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.zipn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--act-line); color: #fff; font-weight: 700; font-family: var(--font-display); font-size: 17px; }
+.zipstep.clicked .zipn { background: var(--accent); }
+.act .getzip a.zipbtn, .getzip a.zipbtn { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; padding: 10px 16px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.act .getzip a.zipbtn:hover, .getzip a.zipbtn:hover { filter: brightness(1.1); background: var(--accent); }
+.getzip a.zipbtn .ico { width: 20px; height: 20px; }
+.act .getzip a { background: var(--surface); }
+.stepcard .act .classes li label { background: var(--surface); }
+.classes .doneMark { color: var(--accent); font-weight: 700; }
+a.tile { text-decoration: none; }
 </style>
 </head>
 <body>
@@ -158,46 +173,85 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <header>
     <p class="eyebrow">SSANZ trial tools</p>
     <h1>Results Sheets</h1>
-    <p class="lede">Fills in the official SSANZ results spreadsheet for one class: organisation, Org Ref ID, date, venue, Trial #, judges and every dog, in alphabetical order of handler or in running order (your choice). The admin team then only types the points and times. Everything else on the SSANZ sheet stays exactly as SSANZ made it, including its lock and formulas.</p>
+    <p class="lede">Use this page to fill in the official SSANZ results spreadsheet for each class, ready for the admin team to type in the points and times.</p>
   </header>
 
-  <label class="drop" id="drop" for="file" tabindex="0">
-    <strong>Drop your files here</strong>
-    <span>or click to choose. You need two: your trial spreadsheet (the latest “Trial Data Version” file, after Save progress in Trial Documents) and the SSANZ results files zip for the sport (Nosework or Buried Hides), downloaded with the links below. Drop them together or one at a time.</span>
-    <input type="file" id="file" multiple accept=".xlsx,.zip,.gz,.gzip,.tgz,.tar,application/zip,application/gzip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  </label>
+  <ol class="steps" id="steps" aria-label="Steps on this page" style="--n: 5">
+    <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Add your files</span></li>
+    <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="num">Step 2</span><span class="what">Choose the class</span></li>
+    <li data-step="3"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg></span><span class="num">Step 3</span><span class="what">Check the details</span></li>
+    <li data-step="4"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><span class="num">Step 4</span><span class="what">Check the teams</span></li>
+    <li data-step="5"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="num">Step 5</span><span class="what">Download the results sheet</span></li>
+  </ol>
+  <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
 
-  <div class="files" id="files">
-    <div class="filerow" id="rowTrial"><span class="dot">1</span><div><b>Trial spreadsheet</b><small id="trialState">Not added yet. Showing made-up example classes below.</small></div></div>
-    <div class="filerow" id="rowZip"><span class="dot">2</span><div><b>SSANZ results files</b><small id="zipState">Not added yet. Download the zip from the SSANZ website each time, so you always use the current version.</small>
-      <div class="getzip"><a href="https://www.scentsports.nz/login/orgresourcefiles/noseworkresultsfiles.zip" target="_blank" rel="noopener">Download Nosework results files (.zip)</a><a href="https://www.scentsports.nz/login/orgresourcefiles/buriedhideresultsfiles.zip" target="_blank" rel="noopener">Download Buried Hides results files (.zip)</a></div>
-      <small>These links always give the current version from the SSANZ website. If one doesn't download, log in to the SSANZ website first and try again.</small></div></div>
-  </div>
-
-  <p class="status" id="status" hidden></p>
-
+  <section class="stepcard" id="step1">
+    <div class="stephead"><span class="badge">1</span><div><h2>Add your files</h2><p class="hint">This page needs two files: your trial spreadsheet, and the appropriate SSANZ results file ZIP.</p></div></div>
+    <div class="stepbody">
+      <div class="files" id="files">
+        <div class="filerow" id="rowTrial"><span class="dot">✓</span><div><b>Your trial spreadsheet</b><small id="trialState">Not added yet: the latest “Trial Data Version” file, saved from Trial Documents.</small></div></div>
+        <div class="filerow" id="rowZip"><span class="dot">✓</span><div><b>SSANZ results file ZIP</b><small id="zipState">Not added yet.</small></div></div>
+      </div>
+      <div class="act" id="zipBox"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <div class="zipstep" id="zipStep1">
+          <span class="zipn">1</span>
+          <div>
+            <b>Download the ZIP</b>
+            <small>If nothing downloads, log in to the SSANZ website first, then click again. Download it fresh for each trial, so you always have the current version.</small>
+            <div class="getzip">
+              <a class="zipbtn" id="zipNW" href="https://www.scentsports.nz/login/orgresourcefiles/noseworkresultsfiles.zip" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download the Nosework results files (.zip)</a>
+              <a class="zipbtn" id="zipBH" href="https://www.scentsports.nz/login/orgresourcefiles/buriedhideresultsfiles.zip" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download the Buried Hides results files (.zip)</a>
+            </div>
+          </div>
+        </div>
+        <div class="zipstep" id="zipStep2">
+          <span class="zipn">2</span>
+          <div>
+            <b>Drop the ZIP into the box below</b>
+            <small id="zipStep2Text">It's in your Downloads folder, named like “noseworkresultsfiles.zip”. Don't unzip it first.</small>
+          </div>
+        </div>
+        <label class="drop" id="drop" for="file" tabindex="0">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+          <strong id="dropTitle">Drop the ZIP here</strong>
+          <span id="dropSub">or click to find it</span>
+          <input type="file" id="file" multiple accept=".xlsx,.zip,.gz,.gzip,.tgz,.tar,application/zip,application/gzip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </label>
+      </div>
+      <p class="status" id="status" hidden></p>
+      <section class="panel stop" id="gapBox" hidden aria-live="polite">
+        <h2>The trial details aren't finished yet</h2>
+        <p>Results sheets can only be made once step 2 of Trial Documents is complete. Still needed:</p>
+        <ul class="gaplist" id="gapList"></ul>
+        <div class="actions"><button class="primary" type="button" id="gapGo">Open Trial Documents with this file</button></div>
+      </section>
   <section class="panel stop" id="stop" hidden aria-live="polite">
     <h2 id="stopTitle">This file can't be used</h2>
     <ul class="msgs" id="stopList"></ul>
     <div class="actions"><button type="button" id="stopBack">OK</button></div>
   </section>
-
-  <section class="result" id="result" aria-live="polite">
-    <div class="result-head">
-      <h2 id="resultTitle">Example</h2>
-      <span class="tag" id="resultTag">Example data</span>
     </div>
+  </section>
 
-    <div class="step">
-      <h3><span class="n">1</span>Choose the class</h3>
-      <p>One results sheet per class. Come back and choose the next class when this one is downloaded.</p>
-      <ul class="classes" id="classes"></ul>
-    </div>
+  <div class="stepcards" id="result">
+    <span id="resultTitle" hidden></span><span id="resultTag" hidden></span>
 
-    <div class="step" id="detailsStep">
-      <h3><span class="n">2</span>Check the details</h3>
-      <p id="detailsHelp">Filled in from Trial Documents. Changes made here go into this results sheet only; to keep them for next time, change them in Trial Documents and save progress there.</p>
-      <div class="form" id="form">
+    <section class="stepcard locked" id="step2">
+      <div class="stephead"><span class="badge">2</span><div><h2>Choose the class</h2><p class="hint">One results sheet per class. Do them in turn: each one is ticked when it's downloaded.</p></div></div>
+      <p class="waiting">Do step 1 first.</p>
+      <div class="stepbody">
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+          <ul class="classes" id="classes"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="stepcard locked" id="step3">
+      <div class="stephead"><span class="badge">3</span><div><h2>Check the details</h2><p class="hint" id="detailsHelp">Filled in from Trial Documents. A change made here goes on this results sheet only; to keep it, change it in Trial Documents.</p></div></div>
+      <p class="waiting">Do step 1 first.</p>
+      <div class="stepbody" id="detailsStep">
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <div class="form" id="form">
         <div class="field wide">
           <span>Organisation running the trial</span>
           <select id="org"></select>
@@ -216,55 +270,77 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
           <div class="judges" id="judges"></div>
         </div>
       </div>
-    </div>
+        </div>
+      </div>
+    </section>
 
-    <div class="step">
-      <h3><span class="n">3</span>Dogs</h3>
-      <fieldset class="order" id="order">
-        <legend>Order of dogs on the results sheet</legend>
+    <section class="stepcard locked" id="step4">
+      <div class="stephead"><span class="badge">4</span><div><h2>Check the teams</h2></div></div>
+      <p class="waiting">Do step 1 first.</p>
+      <div class="stepbody">
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <fieldset class="order" id="order">
+        <legend>Order of teams on the results sheet</legend>
         <label><input type="radio" name="order" value="alpha" checked> Alphabetical (handler's first name)</label>
         <label><input type="radio" name="order" value="run"> Running order (as on the trial tab)</label>
       </fieldset>
-      <p id="dogsHelp"></p>
-      <div class="questions" id="questions" hidden></div>
-      <div class="tablewrap scroll"><table class="dogs" id="dogs"></table></div>
-    </div>
-
-    <div class="step">
-      <h3><span class="n">4</span>Download</h3>
-      <ul class="msgs" id="checks"></ul>
-      <div class="actions">
-        <button class="primary" type="button" id="download" disabled>Download results sheet (.xlsx)</button>
+          <div class="questions" id="questions" hidden></div>
+        </div>
+        <div class="out"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>Result</p>
+          <p class="note" id="dogsHelp"></p>
+          <div class="tablewrap scroll"><table class="dogs" id="dogs"></table></div>
+        </div>
       </div>
-      <p class="note" id="downloadNote"></p>
-    </div>
-  </section>
+    </section>
+
+    <section class="stepcard locked" id="step5">
+      <div class="stephead"><span class="badge">5</span><div><h2>Download the results sheet</h2></div></div>
+      <p class="waiting">Do step 1 first.</p>
+      <div class="stepbody">
+        <ul class="msgs" id="checks"></ul>
+        <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+          <div class="actions"><button class="primary big" type="button" id="download" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> <span id="downloadText">Download results sheet</span></button></div>
+          <p class="note" id="downloadNote"></p>
+        </div>
+        <div class="tiles"><a class="tile" id="goHome" href="index.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span><b>Finished? Go back to the home page</b><small>The results sheets are in your Downloads folder.</small></span></a></div>
+      </div>
+    </section>
+  </div>
 
   <section class="help">
-    <h3>Good to know</h3>
-    <ul>
-      <li><b>Before you start:</b> in Trial Documents, choose your organisation, give every class its date, venue, Trial # and judges (the searches on the Judges, Time stewards or Judging sheets page), then <b>Save progress</b>. Drop the file that downloads here.</li>
-      <li><b>The SSANZ zip:</b> download it fresh for each trial with the links above (<a href="https://www.scentsports.nz/login/orgresourcefiles/noseworkresultsfiles.zip" target="_blank" rel="noopener">Nosework</a>, <a href="https://www.scentsports.nz/login/orgresourcefiles/buriedhideresultsfiles.zip" target="_blank" rel="noopener">Buried Hides</a>), which always give the current version (or get it from the SSANZ Organisation Resources page), and drop the whole zip here; the page picks the right level. A results sheet for a single level works too. Some browsers save the zip as a GZip file (.gz); that's fine, drop it as it is. Don't reuse an old copy: SSANZ updates the sheets.</li>
-      <li><b>What's filled in:</b> organisation name, Org Ref ID, date, venue, Trial #, the judge for each search (and, for Buried Hides Novice and Intermediate, Sand or Water), and for every dog its Dog No., pet name, Handler ID and handler's name. Points and times are left for the admin team.</li>
-      <li><b>Big classes:</b> the SSANZ sheet has room for 51 dogs. If a class has more, the extra rows are added for you, with the same formulas, placings and colours, and on the Printable Version too.</li>
-      <li><b>Trial #:</b> made of your organisation's letters, the month and year, then the trial's number that month (Dogs First, October 2026, first trial: DF10261). If it doesn't match the class's date the page stops you; if it really is right, tick the box to say so.</li>
-      <li><b>Names with marks in them</b> (e.g. “Sam Smith**”): the page asks what should go on the results sheet, because the marks may be a note someone typed.</li>
-      <li><b>Order:</b> choose in step 3. Alphabetical lists dogs by the handler's first name, then surname. Running order lists them as they are on the trial tab, the same order as the running orders and callboards from Trial Documents. The choice applies to every class until you change it. Dogs already withdrawn (taken off the trial tab in Trial Lists) aren't included.</li>
-      <li><b>Balloted trials:</b> only the dogs with a place (on the trial tab) go on the results sheet. The Waitlist and Ballot tabs made by Trial Lists are ignored.</li>
-      <li><b>On the day:</b> if a dog withdraws, type SCRATCHED after the handler's name. Times go in as seconds only, with the hundredths: 2:23.12 on the stopwatch is 143.12.</li>
-      <li><b>Judges:</b> each search's judge goes in the column for its element (Container, Interior, Exterior, Vehicle). At Excellent and Premium, a second search of the same element (e.g. Exterior 2) goes under Other Search 1, then Other Search 2. Check them in step 2.</li>
-      <li><b>The SSANZ sheet is not changed:</b> only the boxes a person is allowed to type in are filled. Its password lock, formulas, colours and Printable Version stay exactly as SSANZ made them, and Excel works out the totals when you open the file.</li>
-      <li><b>Open and save the results sheet in Excel</b> (desktop or free Excel for the web). Apple Numbers and Google Sheets can lose the lock and formulas.</li>
-      <li><b>Privacy:</b> everything happens in your browser. Nothing is uploaded or kept. When you continue here from Trial Documents, your spreadsheet waits in this browser tab for a moment and is deleted as soon as this page opens it.</li>
-    </ul>
+    <h3>Help</h3>
+    <details>
+      <summary>What's filled in?</summary>
+      <div><p>The organisation and its Org Ref ID, the date, venue and Trial #, the judge for each search, and for every dog its Dog No., pet name, Handler ID and handler's name. The admin team types the points and times. The SSANZ sheet's lock, formulas and Printable Version stay exactly as SSANZ made them.</p></div>
+    </details>
+    <details>
+      <summary>Something's missing or wrong</summary>
+      <div><p>Everything comes from step 2 of Trial Documents. Change it there, save your file, and come back. A change made here goes on this results sheet only.</p></div>
+    </details>
+    <details>
+      <summary>Order of the teams</summary>
+      <div><p><b>Alphabetical</b> lists dogs by the handler's first name, then surname. <b>Running order</b> lists them as on the trial tab, the same as the running orders and callboards.</p></div>
+    </details>
+    <details>
+      <summary>Judges</summary>
+      <div><p>Each search's judge goes in the column for its element (Container, Interior, Exterior, Vehicle). At Excellent and Premium, a second search of the same element goes under Other Search 1, then Other Search 2.</p></div>
+    </details>
+    <details>
+      <summary>On the day</summary>
+      <div><p>If a dog withdraws, type SCRATCHED after the handler's name. Times go in as seconds only, with the hundredths: 2:23.12 on the stopwatch is 143.12. Open and save the results sheet in Excel (desktop or free Excel for the web), not Numbers or Google Sheets.</p></div>
+    </details>
+    <details>
+      <summary>Big classes and balloted trials</summary>
+      <div><p>The SSANZ sheet has room for 51 teams; extra rows are added for a bigger class. In a balloted trial, only the teams with a place go on the results sheet.</p></div>
+    </details>
   </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 "use strict";
-/* ---------- Hand-over between steps: Trial Lists ⇄ Trial Documents → Results Sheets ----------
-   Keep this block identical in trial-lists, trial-documents and results-sheets.
+/* ---------- Hand-over between steps: Payment Split → Email List, Trial Lists ⇄ Trial Documents → Results Sheets ----------
+   Keep this block identical in payment-split, email-list, trial-lists, trial-documents and results-sheets.
    "Continue" downloads the spreadsheet as usual (the backup to keep), then opens the next step in the
    same browser tab. A page can't keep anything in memory when it's replaced, so the spreadsheet waits
    in this tab's sessionStorage for the moment of the switch. The next page reads it and deletes it at
@@ -272,7 +348,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
    next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
 const HANDOVER = (() => {
   const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
-  const PAGES = { lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
+  const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const toB64 = buf => {
     const u = new Uint8Array(buf); let s = "";
@@ -905,7 +981,7 @@ function planSheet(job) {
   if (open.length) stops.push({ text: `Answer the ${open.length === 1 ? "question" : `${open.length} questions`} about names in step 3.`, fix: "" });
   if (!dogs.length) stops.push({ text: `${cls.tab} has no dogs.`, fix: "" });
   const extra = tpl ? Math.max(0, dogs.length - tpl.capacity) : 0;
-  if (extra) warns.push({ type: "info", text: `${cls.tab} has ${dogs.length} dogs and the SSANZ results sheet has room for ${tpl.capacity}, so ${extra} more ${extra === 1 ? "row is" : "rows are"} added for you, with the same formulas.`, fix: "" });
+  if (extra) warns.push({ type: "info", text: `${cls.tab} has ${dogs.length} teams and the SSANZ results sheet has room for ${tpl.capacity}, so ${extra} more ${extra === 1 ? "row is" : "rows are"} added for you, with the same formulas.`, fix: "" });
   if (cls.pc && cls.pc.sport === "LIR") stops.push({ text: "Lost Item Recovery results sheets aren't available yet.", fix: "" });
   const judgeKeys = tpl ? Object.keys(tpl.judgeCells) : [];
   const blankJudges = judgeKeys.filter(k => isBlank(form.judges[k]));
@@ -971,7 +1047,7 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 const ORG_OWN = "__own";
-const S = { trial: null, trialName: "", templates: new Map(), pick: "", forms: {}, example: true, order: "alpha" };
+const S = { trial: null, trialName: "", templates: new Map(), pick: "", forms: {}, example: true, order: "alpha", done: new Set(), cameFrom: "" };
 const tplKey = (sport, level) => `${sport}|${String(level).toLowerCase()}`;
 
 function msgEl(m) {
@@ -1021,7 +1097,7 @@ async function addFiles(fileList) {
         const wb = await readWorkbook(zip);
         if (wb.sheets.some(s => s.name === SETTINGS_TAB) || wb.sheets.some(s => s.name === MASTER)) {
           const t = readTrial(wb);
-          S.trial = t; S.trialName = f.name; S.forms = {}; S.example = false; S.pick = "";
+          S.trial = t; S.trialName = f.name; S.trialFile = f; S.forms = {}; S.example = false; S.pick = ""; S.done = new Set();
           added++;
           continue;
         }
@@ -1071,33 +1147,95 @@ function render() {
   const t = trial(), real = !!S.trial;
   // File status
   $("rowTrial").classList.toggle("ok", real);
-  $("trialState").textContent = real ? `${S.trialName} · ${t.classes.length} ${t.classes.length === 1 ? "class" : "classes"}` : "Not added yet. Showing made-up example classes below.";
+  $("trialState").textContent = real ? `${S.trialName} · ${t.classes.length} ${t.classes.length === 1 ? "class" : "classes"}${S.cameFrom ? ` · came across from ${S.cameFrom}` : ""}` : "Not added yet: the latest “Trial Data Version” file, saved from Trial Documents.";
   $("rowZip").classList.toggle("ok", S.templates.size > 0);
   const tlist = [...S.templates.values()].sort((a, b) => a.sport.localeCompare(b.sport) || a.level.localeCompare(b.level));
   $("zipState").textContent = tlist.length
     ? tlist.map(x => `${x.sport === "BH" ? "Buried Hides" : "Nosework"} ${x.level}${x.rev ? ` (Rev ${x.rev})` : ""}`).join(" · ")
-    : "Not added yet. Download the zip from the SSANZ website each time, so you always use the current version.";
+    : "Not added yet.";
   $("resultTitle").textContent = real ? "Your results sheets" : "Example";
   $("resultTag").textContent = real ? "Your file" : "Example data";
-  $("resultTag").hidden = false;
+  $("resultTag").hidden = true;
 
   // Classes
   if (!t.classes.some(c => c.tab === S.pick)) S.pick = (t.classes.find(c => c.pc && c.pc.sport !== "LIR") || t.classes[0] || {}).tab || "";
   const ul = $("classes"); ul.textContent = "";
   t.classes.forEach(c => {
     const tpl = c.pc ? S.templates.get(tplKey(c.pc.sport, c.pc.level)) : null;
-    const f = c.saved, bits = [`${c.dogs.length} ${c.dogs.length === 1 ? "dog" : "dogs"}`];
+    const f = c.saved, bits = [`${c.dogs.length} ${c.dogs.length === 1 ? "team" : "teams"}`];
     if (f.date) bits.push(longDate(f.date));
     if (f.trialNo) bits.push(`Trial # ${f.trialNo}`);
     const need = !c.pc ? "Not a class tab" : c.pc.sport === "LIR" ? "No SSANZ results sheet yet" : tpl ? `${tpl.sport === "BH" ? "Buried Hides" : "Nosework"} ${tpl.level} sheet ready` : `Needs the SSANZ ${c.pc.sport === "BH" ? "Buried Hides" : "Nosework"} zip`;
     ul.append(el("li", {}, el("label", {},
       el("input", { type: "radio", name: "cls", value: c.tab, checked: c.tab === S.pick, onchange: () => { S.pick = c.tab; render(); } }),
       el("span", { class: "ctext" },
-        el("span", { class: "cname" }, className(c, t), el("code", { text: c.tab })),
+        el("span", { class: "cname" }, S.done.has(c.tab) ? el("span", { class: "doneMark", text: "✓ " }) : null, className(c, t), el("code", { text: c.tab })),
         el("small", { text: bits.join(" · ") }),
         el("small", { class: tpl || !c.pc ? "" : "bad", text: need })))));
   });
   renderForm();
+  syncRS();
+}
+
+/* ---------- Steps on the page ----------
+   1 add the two files · 2 choose the class · 3 check the details · 4 check the dogs · 5 download. Steps 2–5 open once both files are in. */
+/* The trial details Trial Documents must have before any results sheet is made (owner, Dec 2026):
+   organisation, and for each class its date, venue, Trial # and a judge for every search. */
+function trialGaps() {
+  if (!S.trial) return [];
+  const out = [];
+  if (!S.trial.org) out.push("Organisation: not chosen");
+  S.trial.classes.filter(c => c.pc && c.pc.sport !== "LIR").forEach(c => {
+    const g = [], s = c.saved;
+    if (!s.date) g.push("date");
+    if (!String(s.venue || "").trim()) g.push("venue");
+    if (c.tab === c.cls && !cleanCode(s.trialNo)) g.push("Trial #");
+    if (!s.copies.length || s.copies.some(x => !String(x.judge || "").trim())) g.push("a judge for every search");
+    if (g.length) out.push(`${c.tab}: ${g.length < 2 ? g[0] : g.slice(0, -1).join(", ") + " and " + g[g.length - 1]}`);
+  });
+  return out;
+}
+function renderGaps(gaps) {
+  const box = $("gapBox"); if (!box) return;
+  box.hidden = !gaps.length;
+  const ul = $("gapList"); ul.textContent = "";
+  gaps.forEach(g => ul.append(el("li", { text: g })));
+}
+["zipNW", "zipBH"].forEach(id => $(id).addEventListener("click", () => { $("zipStep1").classList.add("clicked"); setTimeout(() => $("drop").scrollIntoView({ behavior: "smooth", block: "center" }), 400); }));
+$("gapGo").addEventListener("click", async () => {
+  if (!S.trialFile) return;
+  if (window.ssanzMarkSaved) window.ssanzMarkSaved();
+  HANDOVER.send(await S.trialFile.arrayBuffer(), S.trialFile.name, "documents", "results", false);
+});
+function syncRS() {
+  const gaps = trialGaps();
+  renderGaps(gaps);
+  const real = !!S.trial && S.templates.size > 0 && !gaps.length;   // classes whose sport's ZIP isn't in yet say so in step 2
+  const doneNow = real && S.done.has(S.pick);
+  document.querySelectorAll("#steps li").forEach(li => {
+    const s = Number(li.dataset.step);
+    const done = real && (s < 5 || doneNow);
+    li.classList.toggle("done", done);
+    li.classList.toggle("now", !real ? s === 1 : s === 5 && !doneNow);
+  });
+  $("step1").classList.toggle("now", !real);
+  ["step2", "step3", "step4", "step5"].forEach(id => $(id).classList.toggle("locked", !real));
+  $("step5").classList.toggle("now", real && !doneNow);
+  // One ZIP per sport at this trial (Nosework, Buried Hides). The box stays until every sport's ZIP is in.
+  const sports = new Set(S.trial ? S.trial.classes.filter(c => c.pc && c.pc.sport !== "LIR").map(c => c.pc.sport) : []);
+  const have = new Set([...S.templates.values()].map(x => x.sport));
+  const missing = [...sports].filter(s => !have.has(s));
+  $("zipBox").hidden = (!!S.trial && S.templates.size > 0 && !missing.length) || gaps.length > 0;
+  $("zipNW").hidden = (sports.size > 0 && !sports.has("NW")) || have.has("NW");
+  $("zipBH").hidden = (sports.size > 0 && !sports.has("BH")) || have.has("BH");
+  const both = sports.has("NW") && sports.has("BH");
+  $("zipStep2Text").textContent = both
+    ? "They're in your Downloads folder, named like “noseworkresultsfiles.zip” and “buriedhideresultsfiles.zip”. Your trial has both sports, so it needs both ZIPs: drop them in together or one after the other. Don't unzip them first."
+    : `It's in your Downloads folder, named like “${sports.has("BH") ? "buriedhideresultsfiles" : "noseworkresultsfiles"}.zip”. Don't unzip it first.`;
+  $("rowZip").classList.toggle("ok", S.templates.size > 0 && !missing.length);
+  if (S.trial && have.size && missing.length) $("zipState").textContent += ` · still needed: the ${missing.map(s => s === "BH" ? "Buried Hides" : "Nosework").join(" and ")} ZIP`;
+  const c = real ? current() : null;
+  $("downloadText").textContent = c ? `Download the results sheet for ${className(c, trial())}` : "Download results sheet";
 }
 
 /* "Nosework Novice", "Nosework Advanced – trial 2" when the level runs twice, "… (your copy of NWNov1)". */
@@ -1142,7 +1280,7 @@ function renderForm() {
   // Dogs
   renderQuestions(c, form);
   const dogs = orderDogs(c.dogs).map(d => ({ ...d, handler: fixedName(form, "handler", d.handler), dog: fixedName(form, "dog", d.dog) })), cap = tpl ? tpl.capacity : 0;
-  $("dogsHelp").textContent = `${dogs.length} ${dogs.length === 1 ? "dog" : "dogs"} ${S.order === "run" ? "in running order (as on the trial tab)" : "in alphabetical order of handler's first name"}, as they'll appear on the sheet${cap ? (dogs.length > cap ? ` (the sheet has room for ${cap}; ${dogs.length - cap} more ${dogs.length - cap === 1 ? "row is" : "rows are"} added)` : ` (room for ${cap})`) : ""}.`;
+  $("dogsHelp").textContent = `${dogs.length} ${dogs.length === 1 ? "team" : "teams"} ${S.order === "run" ? "in running order (as on the trial tab)" : "in alphabetical order of handler's first name"}, as they'll appear on the sheet${cap ? (dogs.length > cap ? ` (the sheet has room for ${cap}; ${dogs.length - cap} more ${dogs.length - cap === 1 ? "row is" : "rows are"} added)` : ` (room for ${cap})`) : ""}.`;
   const table = $("dogs"); table.textContent = "";
   table.append(el("thead", {}, el("tr", {}, ["", "Dog No.", "Dog Name", "Handler ID", "Handler Name"].map(h => el("th", { text: h })))));
   table.append(el("tbody", {}, dogs.map((d, i) => el("tr", {},
@@ -1239,10 +1377,14 @@ $("download").addEventListener("click", async () => {
     const a = el("a", { href: URL.createObjectURL(blob), download: outputName(j.tpl, j.cls, j.form) });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status(`Downloaded ${a.download}. Choose the next class above for its sheet.`);
+    status("");
+    S.done.add(S.pick); render();
+    const left = trial().classes.filter(c => c.pc && c.pc.sport !== "LIR" && !S.done.has(c.tab)).length;
+    $("downloadNote").textContent = `✓ Saved “${a.download}” in your Downloads folder. ` + (left ? `Choose the next class in step 2 (${left} still to do).` : "That's every class done.");
+    if (left) setTimeout(() => $("step2").scrollIntoView({ behavior: "smooth", block: "start" }), 1200);
   } catch (e) {
     status(""); showStop("The results sheet couldn't be made", [splitErr(e)]);
-  } finally { renderChecks(); }
+  } finally { const keep = $("downloadNote").textContent; renderChecks(); if (/^✓ Saved/.test(keep)) $("downloadNote").textContent = keep; }
 });
 
 if (typeof JSZip === "undefined") {
@@ -1251,7 +1393,12 @@ if (typeof JSZip === "undefined") {
 }
 render();
 /* Arrived from Trial Documents with the trial spreadsheet: add it as if it had been dropped in. The SSANZ zip still needs adding. */
-(() => { const h = HANDOVER.take(); if (!h) return; HANDOVER.note(h, "Now add the SSANZ results zip for the sport (links below)."); if (h.file) addFiles([h.file]); })();
+(() => {
+  const h = HANDOVER.take(); if (!h) return;
+  if (!h.file) { HANDOVER.note(h); return; }
+  S.cameFrom = (HANDOVER.PAGES[h.from] || [, "the last step"])[1];
+  addFiles([h.file]);
+})();
 </script>
 
 </body>

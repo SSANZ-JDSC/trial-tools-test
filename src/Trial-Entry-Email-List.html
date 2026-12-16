@@ -55,8 +55,10 @@ h1 { font-family: var(--font-display); font-size: clamp(30px, 6vw, 42px); line-h
 .status { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 15px; }
 .status.error { background: transparent; border: 1px solid var(--warn); color: var(--warn); }
 
-.picker, .who { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface); }
-.picker h2, .who h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
+.picker { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.act .mode { background: var(--surface); }
+.act .tlist { background: var(--surface); }
+.picker h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
 .picker-list { display: grid; gap: 8px; }
 .pick { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; width: 100%; text-align: left; background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 400; }
 .pick:hover { border-color: var(--accent); background: var(--accent-soft); }
@@ -144,104 +146,220 @@ tr:last-child td { border-bottom: 0; }
 <div class="wrap">
   <header>
     <p class="eyebrow">SSANZ trial tools</p>
-    <h1>Trial Entry Email List</h1>
-    <p class="lede">Drop in a trial entries download and choose who to include: everyone, or just the people entered in the trials you tick. You get the same spreadsheet back with a new <code>Emails</code> tab: one row per person (duplicates removed), plus a single cell you can paste straight into BCC.</p>
+    <h1>Email List</h1>
+    <p class="lede">Use this page to make a list of addresses to paste into the BCC line of an email.</p>
   </header>
 
-  <label class="drop" id="drop" for="file" tabindex="0">
-    <strong>Drop your entries file here</strong>
-    <span>or click to choose · Excel (.xlsx) or CSV</span>
-    <input type="file" id="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  </label>
+  <ol class="steps" id="steps" aria-label="Steps on this page" style="--n: 4">
+    <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Drop in your file</span></li>
+    <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><span class="num">Step 2</span><span class="what">Choose who to include</span></li>
+    <li data-step="3"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span class="num">Step 3</span><span class="what">Copy the email addresses</span></li>
+    <li data-step="4"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="num">Step 4</span><span class="what">Save your file</span></li>
+  </ol>
+  <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
 
-  <p class="status" id="status" hidden></p>
-
-  <section class="picker" id="picker" hidden aria-live="polite">
-    <h2>Which tab should I use?</h2>
-    <p class="note" id="pickerNote">More than one tab has an “Entry Email” column.</p>
-    <div class="picker-list" id="pickerList"></div>
-  </section>
-
-  <section class="who" id="who" aria-labelledby="whoTitle">
-    <div class="who-head">
-      <h2 id="whoTitle">Who should be on the list?</h2>
-      <span class="example-flag" id="whoFlag">Example data</span>
-    </div>
-    <div class="modes" role="radiogroup" aria-labelledby="whoTitle">
-      <label class="mode"><input type="radio" name="mode" id="modeAll" value="all"><b>All entries</b><span>Everyone in the file</span></label>
-      <label class="mode"><input type="radio" name="mode" id="modeSome" value="some"><b>Only certain trials</b><span>Tick one or more trials below</span></label>
-      <label class="mode" id="modeBallotWrap" hidden><input type="radio" name="mode" id="modeBallot" value="ballot"><b>A balloted trial</b><span>The entrants with a place, or the waitlist in order</span></label>
-    </div>
-    <div class="trials" id="trials" hidden>
-      <div class="quick" id="quick" aria-label="Quick select"></div>
-      <div class="tlist" id="tlist"></div>
-      <p class="note">People entered in <b>any</b> of the ticked trials are included, once each.</p>
-    </div>
-    <div class="trials" id="ballotBox" hidden>
-      <label class="bpick" for="ballotPick"><span>Which list?</span><select id="ballotPick"></select></label>
-      <p class="note" id="ballotNote">From the Master List after the ballot. <b>Accepted</b> is everyone with a place in that trial. <b>Waitlisted</b> is one row per dog, in waitlist order, with their place on the list, so you can tell each person where they stand (one email to everyone would show all the names).</p>
+  <section class="stepcard" id="step1">
+    <div class="stephead"><span class="badge">1</span><div><h2>Drop in your file</h2><p class="hint" id="hint1">Use the trial entries download from the SSANZ website (Excel .xlsx or .csv), or a file saved from Payment Split or Trial Lists. Drag the file onto the box below, or click the box to find it.</p></div></div>
+    <div class="stepbody">
+      <div class="carried" id="carried" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><div><b>Done for you: there's nothing to drop in.</b><span id="carriedText"></span></div></div>
+      <div class="act" id="dropBox"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <label class="drop" id="drop" for="file" tabindex="0">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+          <strong id="dropTitle">Drop your file here</strong>
+          <span id="dropSub">or click to choose · Excel (.xlsx) or CSV</span>
+          <input type="file" id="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </label>
+      </div>
+      <p class="status" id="status" hidden></p>
+      <div class="act" id="picker" hidden><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <section class="picker" aria-live="polite">
+          <h2>Who do you want to email?</h2>
+          <p class="note" id="pickerNote">More than one tab has an “Entry Email” column.</p>
+          <div class="picker-list" id="pickerList"></div>
+        </section>
+      </div>
     </div>
   </section>
 
-  <section class="result" id="result" aria-live="polite">
-    <div class="result-head">
-      <h2 id="resultTitle">Example result</h2>
-      <span class="tag" id="resultTag">Example data</span>
+  <section class="stepcard locked" id="step2" aria-labelledby="whoTitle">
+    <div class="stephead"><span class="badge">2</span><div><h2 id="whoTitle">Choose who to include</h2></div></div>
+    <p class="waiting">Do step 1 first.</p>
+    <div class="stepbody">
+      <div class="act" id="who"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <div class="modes" role="radiogroup" aria-labelledby="whoTitle">
+          <label class="mode"><input type="radio" name="mode" id="modeAll" value="all"><b>All entries</b><span>Everyone in the file</span></label>
+          <label class="mode"><input type="radio" name="mode" id="modeSome" value="some"><b>Only certain trials</b><span>Tick one or more trials below</span></label>
+          <label class="mode" id="modeBallotWrap" hidden><input type="radio" name="mode" id="modeBallot" value="ballot"><b>A balloted trial</b><span>The entrants with a place, or the waitlist in order</span></label>
+        </div>
+        <div class="trials" id="trials" hidden>
+          <div class="quick" id="quick" aria-label="Quick select"></div>
+          <div class="tlist" id="tlist"></div>
+          <p class="note">People entered in <b>any</b> of the ticked trials are included, once each.</p>
+        </div>
+        <div class="trials" id="ballotBox" hidden>
+          <label class="bpick" for="ballotPick"><span>Which list?</span><select id="ballotPick"></select></label>
+          <p class="note" id="ballotNote"><b>Accepted</b>: everyone with a place in that trial. <b>Waitlisted</b>: one row per dog, in waitlist order, with their place on the list.</p>
+        </div>
+      </div>
+      <p class="note" id="whoAll" hidden>This file has no trial columns, so everyone in it is included.</p>
     </div>
-    <p class="file" id="fileName">This preview uses made-up entries so you can see what you'll get. Drop a real file above to replace it.</p>
+  </section>
 
-    <div class="stats">
-      <div class="stat"><b id="sRows">0</b><span id="sRowsLabel">entries read</span></div>
-      <div class="stat"><b id="sEmails">0</b><span>emails found</span></div>
-      <div class="stat"><b id="sDupes">0</b><span>duplicates removed</span></div>
-      <div class="stat key"><b id="sUnique">0</b><span>unique people</span></div>
+  <section class="stepcard locked" id="step3" aria-live="polite">
+    <div class="stephead"><span class="badge">3</span><div><h2>Copy the email addresses</h2><p class="hint">Then paste them into the BCC line of your email.</p></div></div>
+    <p class="waiting" id="wait3">Do step 2 first.</p>
+    <div class="stepbody">
+      <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <div class="actions"><button class="primary big" id="copy" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> <span id="copyText">Copy email addresses</span></button></div>
+      </div>
+      <div class="out" id="result"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>Result</p>
+        <p class="file" id="fileName"></p>
+        <div class="stats">
+          <div class="stat"><b id="sRows">0</b><span id="sRowsLabel">entries read</span></div>
+          <div class="stat"><b id="sEmails">0</b><span>emails found</span></div>
+          <div class="stat"><b id="sDupes">0</b><span>duplicates removed</span></div>
+          <div class="stat key"><b id="sUnique">0</b><span>unique people</span></div>
+        </div>
+        <div class="bcc">
+          <label for="bccText">What gets copied (works in Outlook and Gmail)</label>
+          <textarea id="bccText" readonly></textarea>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>#</th><th>Email</th><th>Full name</th><th>Phone</th><th id="rowsHead">Entered in</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
+  </section>
 
-    <div class="namebox" id="nameBox" hidden>
-      <label for="shortName"><span>Start of the file name · e.g. Nov 26, or Nov 26 Taupō</span><input type="text" id="shortName" maxlength="40" autocomplete="off" spellcheck="false"></label>
-      <p class="note" id="namePreview"></p>
-    </div>
-
-    <div class="actions">
-      <button class="primary" id="download" type="button" disabled>Download spreadsheet with Emails tab</button>
-      <button class="secondary" id="copy" type="button">Copy BCC list</button>
-    </div>
-    <p class="note" id="actionNote">Drop a file to enable the download.</p>
-
-    <div class="bcc">
-      <label for="bccText">Paste-ready list (semicolon-separated, works in Outlook and Gmail)</label>
-      <textarea id="bccText" readonly></textarea>
-    </div>
-
-    <div class="table-box">
-      <table>
-        <thead><tr><th>#</th><th>Email</th><th>Full name</th><th>Phone</th><th id="rowsHead">Entered in</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+  <section class="stepcard locked" id="step4">
+    <div class="stephead"><span class="badge">4</span><div><h2>Save your file</h2><p class="hint">The list is added to your file as a new tab. Choose what to do next.</p></div></div>
+    <p class="waiting">Do step 2 first.</p>
+    <div class="stepbody">
+      <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+        <div class="namebox" id="nameBox" hidden>
+          <label for="shortName"><span>Start of the file name · e.g. Nov 26, or Nov 26 Taupō</span><input type="text" id="shortName" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <p class="note" id="namePreview"></p>
+        </div>
+        <div class="tiles">
+          <button class="tile go" id="goNext" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg><span><b>Next step: Create trial lists</b><small>Your file goes straight into Trial Lists. You save it there.</small></span></button>
+          <button class="tile" id="goMenu" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span><b>Save and go back to the home page</b><small>Your file is saved to your Downloads folder.</small></span></button>
+        </div>
+        <p class="actions-sub"><button class="linkish" id="saveStay" type="button" disabled>Save a copy to Downloads and stay on this page</button></p>
+      </div>
+      <p class="note" id="actionNote"></p>
     </div>
   </section>
 
   <section class="help">
-    <h3>Good to know</h3>
-    <ul>
-      <li><b>Only certain trials</b> lists every trial column with at least one entry, e.g. <code>NWAdv1</code> (Nosework Advanced, trial 1). Tick one or several, or use the quick buttons to tick a whole trial. Anyone entered in any ticked trial is included.</li>
-      <li><b>Phone</b> comes from the download's “Entry Phone” column, written in international form with no spaces, e.g. 021 792 551 becomes +6421792551, whatever way it was typed. If one email has two different numbers, both are shown.</li>
-      <li><b>Entered in</b> shows which trials each person is in (only the ticked ones, if you picked trials). Someone with two dogs gets one row listing both dogs' trials.</li>
-      <li><b>Tab names</b> follow your choice: <code>Emails</code> for all entries, or e.g. <code>Emails NWAdv1</code> or <code>Emails Trial 1</code>. The top of the tab says exactly who is included. Drop the downloaded file in again to add a list for other trials alongside it.</li>
-      <li><b>File names:</b> the download is named like <code>Nov 26 Emails Version 01 (12 Nov)</code>. Type the start of the name before downloading (it starts as this month). Each download is the next version, and dropping an Emails file in again carries on from its number: always use the highest version number, unless you want to go back to an earlier copy.</li>
-      <li><b>Running the same choice again</b> replaces that tab rather than adding a copy.</li>
-      <li><b>Email just one payment group:</b> run Payment Split first, then pick the Paid, Part Paid or Not Paid tab here. You can still narrow it to certain trials.</li>
-      <li><b>Using Google Sheets?</b> In your sheet choose File → Download → Microsoft Excel (.xlsx), drop that file here, then open the result in Google Sheets with File → Import.</li>
-      <li><b>Balloted trials:</b> drop your trial spreadsheet (after Trial Lists) and choose <b>A balloted trial</b>. Pick the accepted entrants or the waitlist for each trial that was balloted. The waitlist tab lists every dog with its waitlist number, in order. For other lists from a trial spreadsheet, pick the Master List tab: dogs on a waitlist are never counted as entered in that trial.</li>
-      <li><b>Duplicates</b> are matched ignoring capitals and stray spaces, so <code>Jo@Mail.com</code> and <code>jo@mail.com </code> count as one person. A couple sharing an address get one row with both names, like “Sam Lee / Alex Lee”.</li>
-      <li>The file never leaves your computer. All the work happens in this page.</li>
-    </ul>
+    <h3>Help</h3>
+    <details>
+      <summary>See an example of what you'll get</summary>
+      <div><p>Made-up entries, with the list for one trial.</p><div class="example-view" id="exampleBox"></div></div>
+    </details>
+    <details>
+      <summary>Making more than one list</summary>
+      <div><p>Choose <b>Save a copy to Downloads and stay on this page</b>, then change your choice in step 2 and save again. Each list is added to the same file as its own tab, named after your choice: <code>Emails</code> for all entries, or e.g. <code>Emails NWAdv1</code> or <code>Emails Trial 1</code>. Saving the same choice again replaces that tab.</p></div>
+    </details>
+    <details>
+      <summary>Emailing only the people who have or haven't paid</summary>
+      <div><p>Use Payment Split first, then pick its <code>Paid</code>, <code>Part Paid</code> or <code>Not Paid</code> tab here when you're asked which tab to use. You can still narrow it to certain trials.</p></div>
+    </details>
+    <details>
+      <summary>Balloted trials: accepted and waitlist</summary>
+      <div><p>Drop in your trial spreadsheet (after the ballot in Trial Lists), pick the Master List tab and choose <b>A balloted trial</b>. Pick the accepted entrants or the waitlist. The waitlist has one row per dog with its place on the list, so you can tell each person where they stand.</p></div>
+    </details>
+    <details>
+      <summary>Duplicates and phone numbers</summary>
+      <div><p>Each email address appears once, even if it's typed differently (capitals, spaces). A couple sharing an address get one row with both names. Someone with two dogs gets one row listing both dogs' trials.</p><p>Phone numbers are shown as +64 with no spaces, e.g. 021 792 551 becomes +6421792551.</p></div>
+    </details>
+    <details>
+      <summary>File names and version numbers</summary>
+      <div><p>Your file is saved with a name like <code>Nov 26 Emails Version 01 (12 Nov)</code>. Each time you save it again, the version number goes up by one. Always use the highest version number, unless you want to go back to an earlier copy.</p></div>
+    </details>
   </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
+/* ---------- Hand-over between steps: Payment Split → Email List, Trial Lists ⇄ Trial Documents → Results Sheets ----------
+   Keep this block identical in payment-split, email-list, trial-lists, trial-documents and results-sheets.
+   "Continue" downloads the spreadsheet as usual (the backup to keep), then opens the next step in the
+   same browser tab. A page can't keep anything in memory when it's replaced, so the spreadsheet waits
+   in this tab's sessionStorage for the moment of the switch. The next page reads it and deletes it at
+   once. It's never sent anywhere and other tabs can't see it. Anything left over (for example if the
+   next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
+const HANDOVER = (() => {
+  const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
+  const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const toB64 = buf => {
+    const u = new Uint8Array(buf); let s = "";
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const fromB64 = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const store = () => { try { return window.sessionStorage; } catch (e) { return null; } };
+  const clear = () => { const st = store(); try { if (st) st.removeItem(KEY); } catch (e) { /* nothing to clear */ } };
+  // Throw away anything left over and too old, before doing anything else.
+  (() => { const st = store(); if (!st) return; try { const o = JSON.parse(st.getItem(KEY) || "null"); if (o && !(Date.now() - o.at < MAX_AGE_MS)) clear(); } catch (e) { clear(); } })();
+
+  /* Hand the spreadsheet to another step and replace this page with it.
+     buf: the .xlsx bytes; name: its file name; to: "lists" | "documents" | "results";
+     downloaded: true when the same file has just been downloaded (the wait lets the download start first). */
+  function send(buf, name, to, from, downloaded) {
+    const page = PAGES[to]; if (!page) return;
+    const st = store();
+    let ok = false;
+    if (st) {
+      try { st.setItem(KEY, JSON.stringify({ at: Date.now(), name, from, downloaded: !!downloaded, b64: toB64(buf) })); ok = true; }
+      catch (e) { ok = false; }
+    }
+    // Too big, or the browser blocks storage: open the next step anyway and say which file to drop in.
+    if (!ok && st) { try { st.setItem(KEY, JSON.stringify({ at: Date.now(), name, from, downloaded: !!downloaded, failed: true })); } catch (e) { /* nothing more to do */ } }
+    setTimeout(() => { window.location.href = page[0]; }, downloaded ? 1200 : 0);
+  }
+
+  /* On arrival: returns { file, from, downloaded } (file is null if the hand-over didn't work), or null if nothing was handed over. */
+  function take() {
+    const st = store(); if (!st) return null;
+    let o = null;
+    try { o = JSON.parse(st.getItem(KEY) || "null"); } catch (e) { o = null; }
+    clear();
+    if (!o || !(Date.now() - o.at < MAX_AGE_MS)) return null;
+    let file = null;
+    if (!o.failed && o.b64) { try { file = new File([fromB64(o.b64)], o.name, { type: XLSX }); } catch (e) { file = null; } }
+    return { file, name: o.name, from: o.from, downloaded: o.downloaded };
+  }
+
+  /* A note under the drop zone saying where the file came from. extra: a sentence to add, e.g. what to do next. */
+  function note(h, extra) {
+    const drop = document.getElementById("drop"); if (!drop) return;
+    const old = document.getElementById("handoverNote"); if (old) old.remove();
+    const p = document.createElement("p");
+    p.id = "handoverNote"; p.setAttribute("role", "status");
+    p.style.cssText = "margin:0;padding:10px 14px;border-radius:10px;border-left:4px solid var(--accent,#2f6b4f);background:var(--accent-soft,#e3efe8);color:var(--ink,#1d2420);font-size:15px;";
+    const fromName = (PAGES[h.from] || [, "the last step"])[1];
+    if (h.file) {
+      const b = document.createElement("b"); b.textContent = `“${h.name}”`;
+      p.append(`Carried over from ${fromName}: `, b, ". " + (h.downloaded
+        ? "A copy was also downloaded as your backup: keep it, and drop it in here if you come back later."
+        : "You don't need to drop it in.") + (extra ? " " + extra : ""));
+    } else {
+      const b = document.createElement("b"); b.textContent = `“${h.name}”`;
+      p.append(`The file couldn't be carried over from ${fromName}. Drop in `, b, h.downloaded ? " from your downloads folder (it has just downloaded)." : ".");
+    }
+    drop.insertAdjacentElement("afterend", p);
+    // Gone as soon as another file is dropped or chosen.
+    const rm = () => p.remove(), input = document.getElementById("file");
+    drop.addEventListener("drop", rm, { once: true });
+    if (input) input.addEventListener("change", rm, { once: true });
+  }
+  return { send, take, note, PAGES };
+})();
 /* Make a file re-saved by the spreadsheet library open cleanly in Excel. The website's entries download has no
    theme and no default row height; re-saved as they are, Excel says it "found a problem with some content" and
    repairs the file. Keep the same in every tool that saves a spreadsheet. */
@@ -416,6 +534,7 @@ const ballotTitle = (trial, which) => which === "accepted" ? `Emails for: everyo
 if (typeof module !== "undefined") { module.exports = { extractEmails, phoneNumber, findTrialColumns, trialLabel, tabNameFor, selectionTitle, ballotTrials, extractBallot, ballotTabName, ballotTitle, fileNameFor, parseFileName, cleanShortName, defaultShortName }; }
 else {
 const $ = id => document.getElementById(id);
+let handed = null; // { file, from } when a file arrived from another step
 let state = null; // { example, rows, trialCols, mode, ticked:Set, source, baseName, label, ballots:[trials], ballotPick:"accepted|NWAdv1" }
 let lastResult = null;
 
@@ -426,7 +545,7 @@ function renderName() {
   $("nameBox").hidden = !real;
   if (!real) return;
   if (document.activeElement !== $("shortName")) $("shortName").value = state.short;
-  $("namePreview").textContent = `Downloads as “${fileNameFor(cleanShortName($("shortName").value) || defaultShortName(), WHAT, state.version + 1, ".xlsx")}”. Use the same start as your other files for this trial (usually the trial's month).`;
+  $("namePreview").textContent = `Saves as “${fileNameFor(cleanShortName($("shortName").value) || defaultShortName(), WHAT, state.version + 1, ".xlsx")}”. Use the same start as your other files for this trial (usually the trial's month).`;
 }
 $("shortName").addEventListener("input", () => { if (state && !state.example) { state.short = cleanShortName($("shortName").value); renderName(); } });
 
@@ -528,7 +647,7 @@ function renderWho() {
   const ballots = state.ballots || [];
   const has = state.trialCols.length > 0 || ballots.length > 0;
   $("who").hidden = !has;
-  $("whoFlag").hidden = !state.example;
+  $("whoAll").hidden = has;
   $("modeAll").checked = state.mode === "all";
   $("modeSome").checked = state.mode === "some";
   $("modeBallot").checked = state.mode === "ballot";
@@ -574,18 +693,16 @@ function renderWho() {
 function update() {
   const chosen = state.mode === "all" || state.mode === "some" || state.mode === "ballot";
   $("result").hidden = !chosen;
-  if (!chosen) return;
+  if (!chosen) { lastResult = null; ready(false, "", "", ""); return; }
   if (state.mode === "ballot") return updateBallot();
   const sel = currentSelection();
   const result = extractEmails(state.rows, sel, state.trialCols);
   lastResult = { result, sel };
   $("rowsHead").textContent = "Entered in";
-  $("resultTitle").textContent = state.example ? "Example result" : "Ready";
-  $("resultTag").textContent = state.example ? "Example data" : "Your file";
-  let label = state.label;
-  if (sel) label += ` · ${result.entries} of ${result.total} entries are in the ticked trial${sel.length === 1 ? "" : "s"}`;
-  if (result.skipped) label += ` · ${result.skipped} entr${result.skipped === 1 ? "y" : "ies"} skipped (no @ in the email)`;
-  $("fileName").textContent = label;
+  let label = "";
+  if (sel) label += `${result.entries} of ${result.total} entries are in the ticked trial${sel.length === 1 ? "" : "s"}.`;
+  if (result.skipped) label += ` ${result.skipped} entr${result.skipped === 1 ? "y" : "ies"} skipped (no @ in the email).`;
+  $("fileName").textContent = label; $("fileName").hidden = !label;
   $("sRows").textContent = result.entries;
   $("sRowsLabel").textContent = sel ? "matching entries" : "entries read";
   $("sEmails").textContent = result.found;
@@ -608,18 +725,8 @@ function update() {
     tb.appendChild(tr);
   });
   const ok = result.people.length > 0;
-  $("download").disabled = state.example || !ok;
   $("copy").disabled = !ok;
-  const note = $("actionNote");
-  note.textContent = "";
-  if (state.example) note.textContent = "Drop a file to enable the download.";
-  else if (sel && !sel.length) note.textContent = "Tick at least one trial to make a list.";
-  else if (!ok) note.textContent = "Nobody to email for this choice.";
-  else {
-    note.append("The download is your original file plus a tab called ");
-    const code = document.createElement("code"); code.textContent = tabNameFor(sel, state.trialCols);
-    note.append(code, ".");
-  }
+  ready(ok, sel && !sel.length ? "Tick at least one trial in step 2." : "Nobody to email for this choice. Change your choice in step 2.", tabNameFor(sel, state.trialCols), "");
 }
 
 function updateBallot() {
@@ -630,11 +737,10 @@ function updateBallot() {
   catch (err) { $("result").hidden = true; showStatus(err.message || String(err), true); return; }
   lastResult = { result, ballot: { trial, which } };
   const wl = which !== "accepted";
-  $("resultTitle").textContent = "Ready";
-  $("resultTag").textContent = "Your file";
-  let label = state.label + (wl ? ` · ${result.entries} dog${result.entries === 1 ? "" : "s"} on the ${trial} waitlist` : ` · ${result.entries} dog${result.entries === 1 ? " has" : "s have"} a place in ${trial}`);
-  if (result.skipped) label += ` · ${result.skipped} with no @ in the email`;
-  $("fileName").textContent = label;
+  let label = (wl ? ` · ${result.entries} dog${result.entries === 1 ? "" : "s"} on the ${trial} waitlist` : ` · ${result.entries} dog${result.entries === 1 ? " has" : "s have"} a place in ${trial}`);
+  label = label.replace(/^ · /, "") + ".";
+  if (result.skipped) label += ` ${result.skipped} with no @ in the email.`;
+  $("fileName").textContent = label; $("fileName").hidden = false;
   $("sRows").textContent = result.entries;
   $("sRowsLabel").textContent = wl ? "on the waitlist" : "with a place";
   $("sEmails").textContent = result.found;
@@ -658,16 +764,52 @@ function updateBallot() {
     tb.appendChild(tr);
   });
   const ok = result.people.length > 0;
-  $("download").disabled = !ok;
   $("copy").disabled = !result.bcc;
+  ready(ok, "Nobody to email for this choice. Change your choice in step 2.", ballotTabName(trial, which), wl ? ", one row per dog in waitlist order" : "");
+}
+
+
+/* ---------- Steps on the page ----------
+   1 drop a file · 2 choose who · 3 copy · 4 save. Steps 3 and 4 open once the choice gives at least one email. */
+let listOk = false, copied = false, savedOnce = false;
+function ready(ok, why, tab, extra) {
+  listOk = !!ok && !!state && !state.example;
+  if (state && state.example) return;
+  $("wait3").textContent = why || "Do step 2 first.";
+  ["goNext", "goMenu", "saveStay"].forEach(id => { $(id).disabled = !listOk; });
   const note = $("actionNote");
   note.textContent = "";
-  if (!ok) note.textContent = "Nobody to email for this choice.";
-  else {
-    note.append("The download is your original file plus a tab called ");
-    const code = document.createElement("code"); code.textContent = ballotTabName(trial, which);
-    note.append(code, wl ? ", one row per dog in waitlist order." : ".");
+  if (listOk && !savedOnce) {
+    note.append("Your file keeps everything it had, plus a tab called ");
+    const code = document.createElement("code"); code.textContent = tab;
+    note.append(code, extra + ".");
   }
+  setStep();
+}
+function setStep() {
+  const hasFile = !!state && !state.example;
+  const n = !hasFile ? 1 : !listOk ? 2 : !copied && !savedOnce ? 3 : 4;
+  document.querySelectorAll("#steps li").forEach(li => {
+    const s = Number(li.dataset.step);
+    li.classList.toggle("done", s < n || (s === 4 && savedOnce) || (s === 3 && copied));
+    li.classList.toggle("now", s === n && !(s === 4 && savedOnce));
+  });
+  $("step1").classList.toggle("now", n === 1);
+  $("step2").classList.toggle("locked", !hasFile);
+  $("step2").classList.toggle("now", n === 2);
+  ["step3", "step4"].forEach(id => $(id).classList.toggle("locked", !listOk));
+  $("step3").classList.toggle("now", n === 3);
+  $("step4").classList.toggle("now", n === 4 && !savedOnce);
+  $("drop").classList.toggle("done", hasFile);
+  const carried = hasFile ? !!state.carried && !state.showDrop : !!handed;
+  $("carried").hidden = !carried;
+  $("dropBox").hidden = carried;
+  $("hint1").hidden = carried;
+  if (carried) $("carriedText").textContent = hasFile ? `Your file “${state.fileName}” came across from ${state.carried}. Go straight to step 2.`
+    : `Your file “${handed.file.name}” came across from ${handed.from}. Choose who you want to email below.`;
+  $("dropTitle").textContent = hasFile ? "Using: " + state.fileName : "Drop your file here";
+  $("dropSub").textContent = hasFile ? "Wrong file? Drop or click to choose another." : "or click to choose · Excel (.xlsx) or CSV";
+  $("goNext").hidden = hasFile && state.isTrialFile;
 }
 
 function showStatus(msg, isError) {
@@ -690,7 +832,8 @@ function chooseTab(matches) {
       b.addEventListener("click", () => { $("picker").hidden = true; resolve(m); });
       list.appendChild(b);
     });
-    $("pickerNote").textContent = `${matches.length} tabs have an “Entry Email” column. Pick the one to take emails from. Your other tabs stay as they are.`
+    $("pickerNote").textContent = "Your file holds more than one list of entries. Pick one."
+      + (matches.some(m => /^(paid|part paid|not paid)$/i.test(m.ws.name)) ? " Entries = everyone. Paid, Part Paid or Not Paid = only that group." : "")
       + (matches.some(m => /^master list$/i.test(m.ws.name)) ? " Pick the Master List for lists of who's in each trial, and for the accepted and waitlisted lists of a balloted trial." : "");
     $("picker").hidden = false;
     showStatus("");
@@ -707,7 +850,7 @@ async function handleFile(file) {
   const baseName = file.name.replace(/\.[^.]+$/, "").replace(/ \(with Emails\)$/, "");
   try {
     if (typeof ExcelJS === "undefined") throw new Error("The spreadsheet library didn't load. Check your internet connection and reload the page.");
-    let rows, source, label = file.name, ballots = [];
+    let rows, source, label = file.name, ballots = [], isTrialFile = false;
     if (ext === "xlsx") {
       const buffer = await file.arrayBuffer();
       const wb = new ExcelJS.Workbook();
@@ -718,7 +861,8 @@ async function handleFile(file) {
         if ((r[0] || []).some(h => String(h).trim().toLowerCase() === EMAIL_HEADER)) matches.push({ ws: w, rows: r });
       }
       if (!matches.length) throw new Error("Couldn't find an 'Entry Email' column in the first row of any tab. Check this is a trial entries download.");
-      $("who").hidden = true; $("result").hidden = true;
+      isTrialFile = !!wb.getWorksheet("Tool Settings");
+      $("result").hidden = true;
       const pick = matches.length === 1 ? matches[0] : await chooseTab(matches);
       if (run !== busy) return; // a newer file was dropped while choosing
       rows = pick.rows;
@@ -743,12 +887,14 @@ async function handleFile(file) {
     // The name and version carry on from the dropped file's name when it's one of ours ("Nov 26 Emails Version 02 (12 Nov)").
     const named = parseFileName(file.name, [WHAT, "Payments", "Trial Data"]);
     state = { example: false, rows, trialCols, mode: trialCols.length || ballots.length ? null : "all", ticked: new Set(), source, baseName, label, ballots, ballotPick: null,
-      short: named ? named.short : defaultShortName(), version: named && named.what === WHAT ? named.version : 0 };
+      short: named ? named.short : defaultShortName(), version: named && named.what === WHAT ? named.version : 0, fileName: file.name, isTrialFile,
+      carried: handed && handed.file === file ? handed.from : null };
+    copied = false; savedOnce = false; listOk = false;
     renderName();
     renderWho();
     update();
-    showStatus(trialCols.length || ballots.length ? "Choose who should be on the list." : "");
-    if (trialCols.length) $("modeAll").focus();
+    showStatus("");
+    setStep();
   } catch (err) {
     showStatus(err.message || String(err), true);
   }
@@ -771,36 +917,64 @@ drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") 
 
 $("copy").addEventListener("click", () => {
   const t = $("bccText");
-  const done = ok => { $("copy").textContent = ok ? "Copied" : "Select the text below and copy"; setTimeout(() => $("copy").textContent = "Copy BCC list", 2000); };
+  const done = ok => {
+    $("copyText").textContent = ok ? "✓ Copied: now paste into BCC" : "Select the text below and copy it";
+    setTimeout(() => { $("copyText").textContent = "Copy email addresses"; }, 2500);
+    if (ok) { copied = true; setStep(); }
+  };
   try {
     navigator.clipboard.writeText(t.value).then(() => done(true), () => { t.focus(); t.select(); done(false); });
   } catch { t.focus(); t.select(); done(false); }
 });
 
-$("download").addEventListener("click", async () => {
+/* ---------- Saving ----------
+   Every save goes to the Downloads folder. Next step hands the file straight to Trial Lists in this tab instead.
+   After a save, the saved file becomes the starting point, so another list can be added to the same file. */
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+async function makeFile() {
+  const wb = new ExcelJS.Workbook();
+  if (state.source.type === "xlsx") await wb.xlsx.load(state.source.buffer.slice(0));
+  else { const ws = wb.addWorksheet("Entries"); state.source.rows.forEach(r => ws.addRow(r)); }
+  const tab = lastResult.ballot ? writeBallotSheet(wb, lastResult.result, lastResult.ballot.trial, lastResult.ballot.which)
+    : writeEmailsSheet(wb, lastResult.result, lastResult.sel, state.trialCols);
+  const buf = await excelSafe(wb).xlsx.writeBuffer();
+  state.short = cleanShortName($("shortName").value) || state.short || defaultShortName();
+  return { buf, tab, filename: fileNameFor(state.short, WHAT, state.version + 1, ".xlsx") };
+}
+function busyButtons(on) { ["goNext", "goMenu", "saveStay"].forEach(id => { $(id).disabled = on || !listOk; }); }
+async function saveThen(after) {
   if (!state || state.example || !lastResult) return;
-  const btn = $("download");
-  btn.disabled = true;
+  busyButtons(true);
   try {
-    // Start from the original file each time, so each download holds exactly one new list.
-    const wb = new ExcelJS.Workbook();
-    if (state.source.type === "xlsx") await wb.xlsx.load(state.source.buffer.slice(0));
-    else { const ws = wb.addWorksheet("Entries"); state.source.rows.forEach(r => ws.addRow(r)); }
-    const tab = lastResult.ballot ? writeBallotSheet(wb, lastResult.result, lastResult.ballot.trial, lastResult.ballot.which)
-      : writeEmailsSheet(wb, lastResult.result, lastResult.sel, state.trialCols);
-    const buf = await excelSafe(wb).xlsx.writeBuffer();
-    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    state.short = cleanShortName($("shortName").value) || state.short || defaultShortName();
-    state.version += 1;
-    const filename = fileNameFor(state.short, WHAT, state.version, ".xlsx");
-    renderName();
+    const { buf, tab, filename } = await makeFile();
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    a.href = URL.createObjectURL(new Blob([buf], { type: XLSX_TYPE })); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $("actionNote").textContent = "Saved as “" + filename + "” with a tab called “" + tab + "”.";
+    state.version += 1;
+    state.source = { type: "xlsx", buffer: buf };
+    savedOnce = true;
+    renderName();
+    $("actionNote").textContent = `✓ Saved as “${filename}” in your Downloads folder, with a tab called “${tab}”. To add another list to the same file, change your choice in step 2 and save again.`;
+    setStep();
+    if (after) after();
   } catch (err) {
-    $("actionNote").textContent = "The download didn't work: " + (err.message || err) + ". You can still copy the BCC list above.";
-  } finally { btn.disabled = false; }
+    $("actionNote").textContent = "Saving didn't work: " + (err.message || err) + ". You can still copy the email addresses in step 3.";
+  } finally { busyButtons(false); }
+}
+$("goMenu").addEventListener("click", () => saveThen(() => { setTimeout(() => { window.location.href = "index.html"; }, 600); }));
+$("saveStay").addEventListener("click", () => saveThen());
+$("goNext").addEventListener("click", async () => {
+  if (!state || state.example || !lastResult) return;
+  busyButtons(true);
+  try {
+    const { buf, filename } = await makeFile();
+    if (window.ssanzMarkSaved) window.ssanzMarkSaved();
+    $("actionNote").textContent = "Opening Trial Lists…";
+    HANDOVER.send(buf, filename, "lists", "emails", false);
+  } catch (err) {
+    $("actionNote").textContent = "That didn't work: " + (err.message || err);
+    busyButtons(false);
+  }
 });
 
 /* Opening view: made-up entries, showing a trial choice. */
@@ -813,10 +987,27 @@ const exampleRows = [
   ["Rua Demo", "rua.demo@example.net", "270000404", "Kea", "x", "", "x"],
   ["Hemi Test", "hemi@example.com", "", "Nova", "", "x", ""],
 ];
-state = { example: true, rows: exampleRows, trialCols: findTrialColumns(exampleRows), mode: "some", ticked: new Set(["NWAdv1"]),
-  label: "This preview uses made-up entries so you can see what you'll get. Drop a real file above to replace it." };
-renderWho();
+state = { example: true, rows: exampleRows, trialCols: findTrialColumns(exampleRows), mode: "some", ticked: new Set(["NWAdv1"]), label: "" };
 update();
+{
+  const copy = $("result").cloneNode(true);
+  copy.removeAttribute("id"); copy.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  $("exampleBox").appendChild(copy);
+}
+state = null; lastResult = null;
+$("rows").textContent = ""; $("bccText").value = "";
+setStep();
+/* Arrived from Payment Split with the file: open it as if it had been dropped in. */
+(() => {
+  const h = HANDOVER.take(); if (!h) return;
+  if (!h.file) { HANDOVER.note(h); return; }
+  handed = { file: h.file, from: (HANDOVER.PAGES[h.from] || [, "the last step"])[1] };
+  setStep();
+  handleFile(h.file).then(() => {
+    if (!state || state.example || !state.carried) return;
+    $("step2").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+})();
 }
 </script>
 
