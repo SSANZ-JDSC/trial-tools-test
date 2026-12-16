@@ -390,7 +390,7 @@ header .lede { max-width: none; text-wrap: pretty; }
 <body>
 
 <div class="wrap">
-  <nav class="crumbs" aria-label="Trial tools"><a href="index.html">← Home page</a><span>Page 4 of 5</span></nav>
+  <nav class="crumbs" aria-label="SSANZ Trial Tool"><a href="index.html">← Home page</a><span>Page 4 of 5</span></nav>
   <script>
   /* Tool pages open in the same tab, so warn before leaving a page whose work hasn't been downloaded yet.
      Work starts when a file is chosen or dropped; any download the page makes counts as saved. */
@@ -406,7 +406,7 @@ header .lede { max-width: none; text-wrap: pretty; }
   })();
   </script>
   <header>
-    <p class="eyebrow">SSANZ trial tools</p>
+    <p class="eyebrow">SSANZ Trial Tool</p>
     <h1>Trial Documents</h1>
     <p class="lede">Use this page to enter your trial details once, then print the running orders, callboards, time steward and judge sheets, judging sheets and certificates.</p>
   </header>
@@ -692,7 +692,7 @@ header .lede { max-width: none; text-wrap: pretty; }
   function report() {
     const v = id => $(id).value.trim();
     return {
-      subject: `Trial tools problem: ${v("rTool")}`,
+      subject: `SSANZ Trial Tool problem:${v("rTool")}`,
       body: [
         `Tool: ${v("rTool")}`,
         `Page: ${document.title} (${location.pathname.split("/").pop() || "index.html"})`,
@@ -2320,7 +2320,7 @@ PdfDoc.prototype.bytes = function (title) {
   });
   objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R /ViewerPreferences << /PrintScaling /None >> >>`;
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
-  const info = add(`<< /Title (${String(title || "Judging sheets").replace(/[()\\]/g, "").replace(/[^\x20-\x7e]/g, "")}) /Producer (SSANZ trial tools) >>`);
+  const info = add(`<< /Title (${String(title || "Judging sheets").replace(/[()\\]/g, "").replace(/[^\x20-\x7e]/g, "")}) /Producer (SSANZ Trial Tool) >>`);
   push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   objs.forEach((body, i) => {
     offsets[i] = len;
@@ -2585,7 +2585,7 @@ const OLD_HEADERS = ["Handler", "Dog Pet Name", "Dog Breed", "Comments"];       
    Sp1-1 (hyphen) and "NWAdv Qual@export" (space) don't match. */
 const TRIAL_RE = /^[A-Za-z]+[1-9]$/;
 const SKIP_TABS = new Set(["paid", "part paid", "not paid", "emails", MASTER.toLowerCase(), SETTINGS_TAB.toLowerCase()]);
-const SETTINGS_NOTE = "Used by the trial tools. Please don't edit or delete this tab.";
+const SETTINGS_NOTE = "Used by the SSANZ Trial Tool. Please don't edit or delete this tab.";
 const CHUNK = 30000;   // characters of settings per cell (Excel's limit is 32,767)
 /* Sheet 1 is locked with this password (Review → Unprotect Sheet asks for it). It keeps people from typing on
    Sheet 1 by accident; it isn't security, and anyone who can read this page can see it. */

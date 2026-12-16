@@ -285,7 +285,7 @@ button.linkish.danger { color: var(--stop); }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">SSANZ trial tools</p>
+    <p class="eyebrow">SSANZ Trial Tool</p>
     <h1>Trial Lists</h1>
     <p class="lede">Use this page to make a separate tab for each trial, in random order. Come back to it for late entries, withdrawals, making changes to the running order, or a ballot.</p>
   </header>
@@ -746,7 +746,7 @@ const OLD_HEADERS = ["Handler", "Dog Pet Name", "Dog Breed", "Comments"];       
    Sp1-1 (hyphen) and "NWAdv Qual@export" (space) don't match. */
 const TRIAL_RE = /^[A-Za-z]+[1-9]$/;
 const SKIP_TABS = new Set(["paid", "part paid", "not paid", "emails", MASTER.toLowerCase(), SETTINGS_TAB.toLowerCase()]);
-const SETTINGS_NOTE = "Used by the trial tools. Please don't edit or delete this tab.";
+const SETTINGS_NOTE = "Used by the SSANZ Trial Tool. Please don't edit or delete this tab.";
 const CHUNK = 30000;   // characters of settings per cell (Excel's limit is 32,767)
 /* Sheet 1 is locked with this password (Review → Unprotect Sheet asks for it). It keeps people from typing on
    Sheet 1 by accident; it isn't security, and anyone who can read this page can see it. */

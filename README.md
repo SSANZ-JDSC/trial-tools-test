@@ -1,4 +1,4 @@
-# SSANZ trial tools
+# SSANZ Trial Tool
 
 Web pages that turn an SSANZ trial entries download (Excel or CSV) into the lists, documents and results sheets a trial needs. Trial organisers ("users") open a page in their browser, drop in their spreadsheet and download the result. Nothing is installed and nothing is uploaded.
 
@@ -66,7 +66,7 @@ README.md              This file
 
 Each tool is written as a standalone page in `src/`. The build (`build/build-toolkit.py`) copies it to the site and adds:
 
-- a bar at the top: "← All trial tools" and "Step N of 5";
+- a bar at the top: "← Home page" and "Page N of 5";
 - a "Next step" box before the "Good to know" section, pointing to the next tool;
 - a "Found a problem? Report it" section at the bottom (from `build/report_section.py`). It opens the visitor's own email app with a report addressed to the test coordinator, filled in from what they typed. Nothing is sent by the page itself. To remove it once testing is over, set `REPORT_TO = ""` in `report_section.py` and rebuild.
 

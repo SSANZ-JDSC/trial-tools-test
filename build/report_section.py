@@ -77,7 +77,7 @@ def report_html(tool_title, tool_titles):
   function report() {{
     const v = id => $(id).value.trim();
     return {{
-      subject: `Trial tools problem: ${{v("rTool")}}`,
+      subject: `SSANZ Trial Tool problem:${{v("rTool")}}`,
       body: [
         `Tool: ${{v("rTool")}}`,
         `Page: ${{document.title}} (${{location.pathname.split("/").pop() || "index.html"}})`,

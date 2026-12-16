@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSANZ Trial Tools</title>
+<title>SSANZ Trial Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -109,8 +109,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 <body>
 <div class="wrap">
   <header>
-    <p class="eyebrow">SSANZ</p>
-    <h1>Trial tools</h1>
+    <h1>SSANZ Trial Tool</h1>
     <p class="lede">Use these pages, in order, to turn your SSANZ trial entries download into everything you need for your trial.</p>
   </header>
 
@@ -250,7 +249,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   function report() {
     const v = id => $(id).value.trim();
     return {
-      subject: `Trial tools problem: ${v("rTool")}`,
+      subject: `SSANZ Trial Tool problem:${v("rTool")}`,
       body: [
         `Tool: ${v("rTool")}`,
         `Page: ${document.title} (${location.pathname.split("/").pop() || "index.html"})`,

@@ -1,8 +1,8 @@
-"""Build the SSANZ trial tools site: a front page (index.html) plus one linked page per tool.
+"""Build the SSANZ Trial Tool site: a front page (index.html) plus one linked page per tool.
 
 Each tool is written as a standalone page in src/ (e.g. src/Trial-Entry-Trial-Lists.html). The build
 copies it to the site with the shared extras added:
-  - a "← All trial tools · Step N of 5" bar at the top,
+  - a "← Home page · Page N of 5" bar at the top,
   - a "Next step" box before the "Good to know" section,
   - the "Report a problem" section after it (see report_section.py; REPORT_TO = "" leaves it off).
 It also writes index.html with one card per tool, in the order of TOOLS.
@@ -161,7 +161,7 @@ HELP = '  <section class="help">'
 
 
 def nav(i):
-    return (f'  <nav class="crumbs" aria-label="Trial tools">'
+    return (f'  <nav class="crumbs" aria-label="SSANZ Trial Tool">'
             f'<a href="index.html">← Home page</a>'
             f'<span>Page {i + 1} of {len(TOOLS)}</span></nav>\n' + LEAVE_JS)
 
@@ -228,7 +228,7 @@ INDEX = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSANZ Trial Tools</title>
+<title>SSANZ Trial Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -310,8 +310,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 <body>
 <div class="wrap">
   <header>
-    <p class="eyebrow">SSANZ</p>
-    <h1>Trial tools</h1>
+    <h1>SSANZ Trial Tool</h1>
     <p class="lede">Use these pages, in order, to turn your SSANZ trial entries download into everything you need for your trial.</p>
   </header>
 

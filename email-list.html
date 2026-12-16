@@ -263,7 +263,7 @@ header .lede { max-width: none; text-wrap: pretty; }
 
 
 <div class="wrap">
-  <nav class="crumbs" aria-label="Trial tools"><a href="index.html">← Home page</a><span>Page 2 of 5</span></nav>
+  <nav class="crumbs" aria-label="SSANZ Trial Tool"><a href="index.html">← Home page</a><span>Page 2 of 5</span></nav>
   <script>
   /* Tool pages open in the same tab, so warn before leaving a page whose work hasn't been downloaded yet.
      Work starts when a file is chosen or dropped; any download the page makes counts as saved. */
@@ -279,7 +279,7 @@ header .lede { max-width: none; text-wrap: pretty; }
   })();
   </script>
   <header>
-    <p class="eyebrow">SSANZ trial tools</p>
+    <p class="eyebrow">SSANZ Trial Tool</p>
     <h1>Email List</h1>
     <p class="lede">Use this page to make a list of addresses to paste into the BCC line of an email.</p>
   </header>
@@ -450,7 +450,7 @@ header .lede { max-width: none; text-wrap: pretty; }
   function report() {
     const v = id => $(id).value.trim();
     return {
-      subject: `Trial tools problem: ${v("rTool")}`,
+      subject: `SSANZ Trial Tool problem:${v("rTool")}`,
       body: [
         `Tool: ${v("rTool")}`,
         `Page: ${document.title} (${location.pathname.split("/").pop() || "index.html"})`,
