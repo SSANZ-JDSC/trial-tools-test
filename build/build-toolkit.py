@@ -311,14 +311,6 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <p class="privacy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Your files never leave your computer.</b>Nothing is uploaded or stored by these pages. Every file you save goes to your Downloads folder, so always save before you leave a page.</span></p>
 
   <section>
-    <h2>The steps, in order</h2>
-    <p class="sub">Click a step to open it. Each page passes your file on to the next one for you.</p>
-    <ol class="tools">
-__CARDS__
-    </ol>
-  </section>
-
-  <section>
     <h2>Excellent trials: before entries close</h2>
     <ul class="tools">
       <li>
@@ -333,6 +325,14 @@ __CARDS__
         </a>
       </li>
     </ul>
+  </section>
+
+  <section>
+    <h2>The steps, in order</h2>
+    <p class="sub">Click a step to open it. Each page passes your file on to the next one for you.</p>
+    <ol class="tools">
+__CARDS__
+    </ol>
   </section>
 
   <p class="legend"><span>On every page:</span><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: results to check</span></p>
