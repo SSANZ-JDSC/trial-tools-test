@@ -28,7 +28,7 @@ TOOLS = [
          does="Make a list of addresses to paste into the BCC line of an email: everyone, certain trials, one payment group, or after a ballot.",
          need="The SSANZ entries download, or a file saved from Payment Split or Trial Lists.", optional=True),
     dict(src="Trial-Entry-Trial-Lists.html", out="trial-lists.html", title="Trial Lists", own_next=True, icon="lists",
-         does="Make a separate tab for each trial, in random order. Come back to it for late entries, withdrawals, making changes to the running order, or a ballot.",
+         does="Make a separate tab for each trial, in random order. Come back to it for new entries, withdrawals, making changes to the running order, or a ballot.",
          need="The SSANZ entries download the first time, then your trial spreadsheet."),
     dict(src="Trial-Entry-Documents.html", out="trial-documents.html", title="Trial Documents", own_next=True, icon="print",
          does="Enter the trial details once, then print the running orders, callboards, time steward and judge sheets, judging sheets and certificates.",
@@ -354,7 +354,7 @@ __CARDS__
       <div><p>All changes are made in these pages, so you shouldn't need to edit the file yourself. To open it, use Excel or free Excel for the web (<a href="https://excel.cloud.microsoft" target="_blank" rel="noopener">excel.cloud.microsoft</a>, opens in a new tab). Numbers and Google Sheets can damage the file. Old .xls files need saving as .xlsx in Excel first.</p></div>
     </details>
     <details>
-      <summary>Late entries and changes after printing</summary>
+      <summary>New entries and changes after printing</summary>
       <div><p>Open Trial Lists with your trial spreadsheet and choose <b>Make changes</b>. If you've already started printing, use <b>Save and open in Trial Lists for late changes</b> at the end of Trial Documents. When you come back, Trial Documents lists what may need reprinting.</p></div>
     </details>
     <details>

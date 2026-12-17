@@ -511,7 +511,7 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
     <details>
       <summary>Team numbers and break lines</summary>
       <div>
-        <p>Each team's number comes from <b>Trial Lists</b> and is the same on every document. Buried Hides Sand and Water teams entered in both have the same number on both, so the results room can match their sheets. The numbers are fixed when you first download the catalogue running orders: after that a withdrawal leaves a gap and a late entry gets the next unused number.</p>
+        <p>Each team's number comes from <b>Trial Lists</b> and is the same on every document. Buried Hides Sand and Water teams entered in both have the same number on both, so the results room can match their sheets. The numbers are fixed when you first download the catalogue running orders: after that a withdrawal leaves a gap and a new entry gets the next unused number.</p>
         <p>Break lines added in Trial Lists, such as “Judge's break (15 minutes)”, print on the catalogue running orders, callboards, time stewards' and judges' sheets.</p>
         <p><b>A trial split into parts</b> in Trial Lists (e.g. NWAdv1-a and NWAdv1-b): enter the searches, judges and hides once, on the trial's own tab, then tick which searches are in each part. The parts print the running orders, callboards, time stewards', judges' and judging sheets, each in its own order; the trial's own tab prints the certificates and is used for the results sheet.</p>
       </div>
@@ -526,7 +526,7 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
     </details>
     <details>
       <summary>Late changes after printing</summary>
-      <div><p>Choose <b>Save and open in Trial Lists for late changes</b> in step 5. When you come back, this page lists the classes that may need reprinting. Use the spare judging sheets for late entries on the day.</p></div>
+      <div><p>Choose <b>Save and open in Trial Lists for late changes</b> in step 5. When you come back, this page lists the classes that may need reprinting. Use the spare judging sheets for any teams added on the day.</p></div>
     </details>
     <details>
       <summary>File names and version numbers</summary>
@@ -2561,7 +2561,7 @@ function sheet1Problem(copy, fp, nowRows) {
     fix: `Choose Put Sheet 1 back to undo ${n === 1 ? "the change" : "the changes"}. If a change was meant (for example a corrected name), make it on the ${MASTER} as well, then drop the file back in.` }] };
 }
 
-/* Entry IDs: E + the row number on Sheet 1 (row 14 → E014); late entries L001, L002… */
+/* Entry IDs: E + the row number on Sheet 1 (row 14 → E014); new entries L001, L002… */
 const entryId = rowNumber => "E" + String(rowNumber).padStart(3, "0");
 const lateId = n => "L" + String(n).padStart(3, "0");
 const ID_RE = /^[EL]\d{3,}$/;
@@ -2597,7 +2597,7 @@ function buildMaster(sheet1) {
 }
 
 /* Read the Master List into entries. rows: cell text, heading first.
-   Late entries (no ID) get the next L number. Returns { entries, problems, info, trials, late } */
+   New entries (no ID) get the next L number. Returns { entries, problems, info, trials, late } */
 function readMaster(rows) {
   const c = columns(rows[0]);
   const problems = [], info = [];
@@ -2671,7 +2671,7 @@ function doubles(tabs) {
      "changed"  the Handler on the Master List differs from Sheet 1 (the original download) but the Handler Number doesn't
      "website"  the website's notes in Comments say the Handler was edited, but not the Handler SSANZ Number
    ok: { entryId: handlerKey } for entries already answered "same person", so they aren't asked again.
-   Late entries (L…) have no Sheet 1 row to compare with, so only the website notes are checked for them. */
+   New entries (L…) have no Sheet 1 row to compare with, so only the website notes are checked for them. */
 const EDIT_NAME_RE = /edited\s+handler\b(?!\s+(?:ssanz\s+)?(?:number|no\b|id\b))/i;
 const EDIT_NO_RE = /edited\s+handler\s+(?:ssanz\s+)?(?:number|no\b|id\b)/i;
 const handlerKey = values => lower(values[1]) + "|" + lower(values[0]);
@@ -2755,7 +2755,7 @@ function readTrialTab(name, rows, trialNames, entries) {
     const values = cols.map(k => k < 0 ? "" : norm(r[k]));
     values[5] = reactivity(values[5]);
     values[6] = phoneNumber(values[6]);
-    // A row typed onto the tab without an Entry ID: the audit asks whether it's a late entry.
+    // A row typed onto the tab without an Entry ID: the audit asks whether it's a new entry.
     if (!id) { if (values[1] || values[3]) out.newRows.push({ values, sheetRow: i + 1 }); return; }
     if (ids.has(id)) {
       out.problems.push({ type: "warning", text: `${values[1]} and ${values[3]} (${id}) appear twice on “${name}”.`, fix: `Delete one of the rows in Excel, then drop the file back in. For now the first one is kept.` });
@@ -2813,7 +2813,7 @@ function planUpdate(entries, tabs, trialNames, choices = {}, rand = randomInt) {
                  ...added.map(e => ({ id: e.id, values: e.values, isNew: true, promoted: e.promotedTo === t.trial }))];
     return { name: t.name, trial: t.trial, mode, rows, removed, added, changed: diffs.filter(d => d.tab === t.name).length, hasPhone: t.hasPhone };
   });
-  // Trial columns with entries but no tab yet (e.g. a late entry in a new trial) get a new random tab.
+  // Trial columns with entries but no tab yet (e.g. a new entry in a new trial) get a new random tab.
   const covered = new Set(out.map(t => t.trial.toLowerCase()).concat(tabs.map(t => t.name.toLowerCase())));
   const newTabs = startTabs(live, trialNames.filter(n => !covered.has(n.toLowerCase())), rand)
     .map(t => ({ ...t, mode: "new", removed: [], added: t.rows, changed: 0, hasPhone: true }));
@@ -2827,10 +2827,10 @@ function summaryLines(plan) {
     const parts = [];
     if (t.removed.length) parts.push(`${t.removed.length} ${t.removed.length === 1 ? "entry" : "entries"} removed: ${t.removed.map(r => `${who(r.id, r.values)} ${r.why}`).join("; ")}`);
     if (t.mode === "random") {
-      if (t.added.length) parts.push(`${t.added.length} late ${t.added.length === 1 ? "entry" : "entries"} included`);
+      if (t.added.length) parts.push(`${t.added.length} new ${t.added.length === 1 ? "entry" : "entries"} included`);
       return `${t.name} (new random order): reshuffled, ${t.rows.length} ${t.rows.length === 1 ? "entry" : "entries"}${parts.length ? ". " + parts.join(". ") : ""}.`;
     }
-    t.rows.forEach((r, k) => { if (r.isNew) parts.push(`${r.promoted ? "From the waitlist" : "Late entry"}, added at the bottom, row ${k + 2}: ${who(r.id, r.values)}`); });
+    t.rows.forEach((r, k) => { if (r.isNew) parts.push(`${r.promoted ? "From the waitlist" : "New entry"}, added at the bottom, row ${k + 2}: ${who(r.id, r.values)}`); });
     (t.confirmed || []).forEach(c => parts.push(c));
     if (t.changed) parts.push(`${t.changed} ${t.changed === 1 ? "detail" : "details"} updated from the Master List`);
     const late = t.rows.some(r => r.isNew) ? " Move them in Excel if you want them elsewhere." : "";
@@ -2886,7 +2886,7 @@ function audit(entries, tabs, snap) {
   const wasMaster = (id, T) => has ? (snap.master[id] || []).includes(T) && !(snap.withdrawn || []).includes(id) : inMaster(byId.get(id), T);
   const wasTab = (id, T) => has && snap.tabs[T] ? snap.tabs[T].includes(id) : wasMaster(id, T);
 
-  // Rows typed without an Entry ID: an existing entry if the handler and dog match, else perhaps a late entry.
+  // Rows typed without an Entry ID: an existing entry if the handler and dog match, else perhaps a new entry.
   const key = v => lower(v[1]) + "|" + lower(v[3]);
   const late = new Map();
   all.forEach(t => {
@@ -2906,7 +2906,7 @@ function audit(entries, tabs, snap) {
 
   const questions = [];
   entries.forEach(e => {
-    if (e.newId) return;   // a late entry added on the Master List just now
+    if (e.newId) return;   // a new entry added on the Master List just now
     const removed = [], added = [];
     tabsOf.forEach((ts, T) => {
       const on = ts.filter(t => t.rows.some(r => r.id === e.id)).map(t => t.name), off = ts.map(t => t.name).filter(n => !on.includes(n));
@@ -2966,7 +2966,7 @@ function audit(entries, tabs, snap) {
         : `They'll be taken off ${q.to}.`;
     } else {
       const tabsList = list([...new Set(q.rows.map(r => r.tab))]);
-      q.text = `A new row has been added to ${tabsList}: ${w}. Is this a late entry?`;
+      q.text = `A new row has been added to ${tabsList}: ${w}. Is this a new entry?`;
       q.yes = `They'll be added to the ${MASTER} with their own ${ID_HEAD} and an x for ${list(q.to)}, highlighted yellow` + (q.others.length ? `, and added to ${list(q.others)} too, at the bottom` : "") + `. Fill in their email and payment details on the ${MASTER} afterwards.`;
       q.noText = `Please check the ${tabsList} tab${q.rows.length > 1 ? "s" : ""}. Delete the row, or if this dog is already entered under a different name, copy their row (with its ${ID_HEAD}) from another tab instead. Then drop the file in again.`;
     }
@@ -2989,7 +2989,7 @@ function applyAnswers(entries, tabs, questions, answers) {
       entries.push(e); byId.set(id, e);
       q.rows.forEach(r => { const t = tabs.find(x => x.name === r.tab); if (t) { t.rows.push({ id, values: q.values, sheetRow: r.sheetRow }); t.rows.sort((a, b) => a.sheetRow - b.sheetRow); } });
       out.late.push({ id, values: q.values, trials: q.to });
-      out.lines.push(`Late entry added to the ${MASTER}: ${who(id, q.values)}, entered in ${list(q.to)}. Fill in their email and payment details there.`);
+      out.lines.push(`New entry added to the ${MASTER}: ${who(id, q.values)}, entered in ${list(q.to)}. Fill in their email and payment details there.`);
       return;
     }
     const e = byId.get(q.id);
@@ -3014,7 +3014,7 @@ function applyAnswers(entries, tabs, questions, answers) {
    certificates at that level (Buried Hides: for that medium, Sand or Water), then by random draw among the
    rest. Teams not placed go on a wait list in drawn order, and a place that comes free is offered down it in
    that order. The maximum places typed by the user include the judges' and stewards' dogs.
-   Late entries (Entry IDs starting L) aren't in the draw: they go after it, in the order they were added.
+   New entries (Entry IDs starting L) aren't in the draw: they go after it, in the order they were added.
    A trial's ballot is kept in Tool Settings (settings.ballots[trial]) and can't be redrawn. On the Master
    List a waitlisted dog shows "Waitlist 3" in that trial's cell (not x) and a dog that declined a place shows
    "Declined", so every tool treats them as not in the trial. */
@@ -3047,10 +3047,10 @@ function newSeed() {
   return Math.floor(Math.random() * 4294967296);
 }
 const qualCount = v => { const s = norm(v); return /^\d+(\.0+)?$/.test(s) ? Number(s) : NaN; };
-/* "Judge", "Steward", "Fewer than 2 qualifiers", "Drawn", "Late entry". */
+/* "Judge", "Steward", "Fewer than 2 qualifiers", "Drawn", "New entry". */
 function groupLabel(g, min, tick = {}) {
   if (g === 1) return tick.judge && tick.steward ? "Judge and steward" : tick.judge ? "Judge" : "Steward";
-  return g === 2 ? `Fewer than ${min} qualifiers` : g === 3 ? "Drawn" : "Late entry";
+  return g === 2 ? `Fewer than ${min} qualifiers` : g === 3 ? "Drawn" : "New entry";
 }
 /* The ballot for one trial. header: the Master List's heading row. opts: { max, ticks: { id: { judge, steward } }, seed }.
    Returns { bc, rows: [{ id, values, raw, quals, group, label, late, tick }], counts, stops, needed, max, ranked, accepted, waitlist }.
@@ -3099,7 +3099,7 @@ function ballotRecord(plan, trial, seed, by, at) {
     log: [{ at, text: `Ballot drawn: ${plan.max} places, ${plan.accepted.length} accepted, ${plan.waitlist.length} on the waitlist.` }] };
 }
 /* Where a balloted trial stands now. Waitlisted dogs who withdrew or were taken off the waitlist leave it;
-   dogs newly entered in the trial (late entries) join the bottom of the waitlist, unless there's no waitlist
+   dogs newly entered in the trial (new entries) join the bottom of the waitlist, unless there's no waitlist
    and a place is free. Returns { trial, max, waitlist: [ids], removed, late, problems, count, free }. */
 function ballotReview(entries, b) {
   const T = b.trial, byId = new Map(entries.map(e => [e.id, e])), members = new Set(b.members);
@@ -4897,7 +4897,7 @@ const openInListsAction = () => lastFile ? [{ label: "Open this file in Trial Li
 
 /* Record which documents were made from which version of each tab, for the reprint list. */
 /* Fix every trial tab's numbers (when the catalogue running orders are first downloaded): each team keeps the
-   number it has now, so a withdrawal leaves a gap and a late entry gets the next unused number (in Trial Lists). */
+   number it has now, so a withdrawal leaves a gap and a new entry gets the next unused number (in Trial Lists). */
 function fixNumbers() {
   if (!state || state.isExample || !state.settings) return [];
   const ro = state.settings.runOrder = state.settings.runOrder || { tabs: {} };
