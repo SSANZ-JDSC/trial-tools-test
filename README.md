@@ -68,7 +68,7 @@ Each tool is written as a standalone page in `src/`. The build (`build/build-too
 
 - a bar at the top: "← Home page" and "Page N of 5";
 - a "Next step" box before the "Good to know" section, pointing to the next tool;
-- a "Found a problem? Report it" section at the bottom (from `build/report_section.py`). It opens the visitor's own email app with a report addressed to the test coordinator, filled in from what they typed. Nothing is sent by the page itself. To remove it once testing is over, set `REPORT_TO = ""` in `report_section.py` and rebuild.
+- a "Found a problem? Report it" section at the bottom (from `build/report_section.py`), currently switched off (`REPORT_TO = ""`). To turn it back on, set `REPORT_TO` to a contact address and rebuild.
 
 It also writes `index.html`, with one card per tool in the order of the `TOOLS` list.
 
@@ -96,6 +96,6 @@ The example data shown on each page before a file is dropped is made up.
 
 ## Testing
 
-Each page shows a made-up example as soon as it opens, so it can be checked without real data. To test properly, use an entries download from a past trial (not shared outside the trial's organisers), and follow the steps on the front page in order. Problems found while testing go through the "Report a problem" section on each page.
+Each page shows a made-up example as soon as it opens, so it can be checked without real data. To test properly, use an entries download from a past trial (not shared outside the trial's organisers), and follow the steps on the front page in order.
 
 Status in October 2026: being tested by several users. Still to be checked: the spreadsheets in every program users have (Windows Excel, Excel for Mac, Excel for the web, Google Sheets), the Word files in Microsoft Word, the results sheets in Excel, and certificates printed on the real SSANZ cards.

@@ -6,7 +6,7 @@ testing is over).
 """
 import html, json
 
-REPORT_TO = "tonka.watson@gmail.com"
+REPORT_TO = ""
 
 REPORT_CSS = """
 .report details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
