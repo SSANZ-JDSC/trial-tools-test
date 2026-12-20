@@ -139,6 +139,7 @@ select.needed { border-color: var(--warn); background: var(--warn-soft); }
 input[type=number] { font: inherit; font-size: 15px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
 .look { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .look .field.wide { grid-column: 1 / -1; }
+.subhead .opt { font-weight: 400; opacity: .7; }
 .inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .field.check { grid-template-columns: auto 1fr; align-items: start; gap: 10px; cursor: pointer; }
 .field.check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
@@ -342,6 +343,35 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
         <p class="note" id="orgOut"></p>
       </div>
           <input type="text" id="host" hidden>
+          <!-- Logo, event name and colours: entered once here (moved from step 4, Dec 2026) and used by every
+               Word document (running orders, callboards, time stewards' and judges' sheets). Judging sheets and
+               certificates have fixed layouts and don't use them. The element ids are unchanged, so the code that
+               reads them, saves them in Tool Settings and restores them is the same as before. -->
+          <h3 class="subhead">Logo, event name and colours <span class="opt">(optional)</span></h3>
+          <p class="note">Used on the running orders, callboards, time stewards' and judges' sheets. Judging sheets and certificates have fixed layouts.</p>
+      <div class="look" id="lookBrand">
+        <div class="field wide">
+          <span>Logo (optional) · shown at the top left of every page · PNG or JPG · any size: it's shrunk to fit a space 55 mm wide and 15 mm deep, top left, the same size on every sheet</span>
+          <div class="inline">
+            <button class="small" type="button" id="logoPick">Choose logo…</button>
+            <img class="logo-thumb" id="logoThumb" alt="Chosen logo" hidden>
+            <button class="small" type="button" id="logoClear" hidden>Remove</button>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg" hidden>
+          </div>
+        </div>
+        <label class="field wide">
+          <span>Event name (optional) · shown top right of every page · e.g. SSANZ Christchurch Trial – May 2026</span>
+          <input type="text" id="eventName" autocomplete="off">
+        </label>
+        <div class="field">
+          <span>Title colour</span>
+          <div class="inline"><input type="color" id="titleColour"><button class="small" type="button" data-reset="titleColour">Default</button></div>
+        </div>
+        <div class="field">
+          <span>Table heading colour</span>
+          <div class="inline"><input type="color" id="headerColour"><button class="small" type="button" data-reset="headerColour">Default</button></div>
+        </div>
+      </div>
           <h3 class="subhead">Each class</h3>
           <p class="note">Give each class its date, venue and Trial # (from the SSANZ events page), then enter the judge for each search. The date and venue you enter fill in the classes below (a trial 2 class is put on the next day); change any of them if they're different. Excellent: get the number of hides for each search from SSANZ Hide Draw.</p>
           <button class="small" type="button" id="fillDown" hidden></button>
@@ -374,29 +404,8 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
           <div class="toolbar" id="quickTicks"></div>
           <ol class="cards" id="cards"></ol>
           <p class="actions-sub"><button class="linkish" type="button" id="resetOrder" hidden>Put the classes back in date order</button></p>
-          <h3 class="subhead" id="lookTitle">Logo, event name and layout</h3>
+          <h3 class="subhead" id="lookTitle">Layout</h3>
       <div class="look" id="lookGeneral">
-        <div class="field wide">
-          <span>Logo (optional) · shown at the top left of every page · PNG or JPG · any size: it's shrunk to fit a space 55 mm wide and 15 mm deep, top left, the same size on every sheet</span>
-          <div class="inline">
-            <button class="small" type="button" id="logoPick">Choose logo…</button>
-            <img class="logo-thumb" id="logoThumb" alt="Chosen logo" hidden>
-            <button class="small" type="button" id="logoClear" hidden>Remove</button>
-            <input type="file" id="logoFile" accept="image/png,image/jpeg" hidden>
-          </div>
-        </div>
-        <label class="field wide">
-          <span>Event name (optional) · shown top right of every page · e.g. SSANZ Christchurch Trial – May 2026</span>
-          <input type="text" id="eventName" autocomplete="off">
-        </label>
-        <div class="field">
-          <span>Title colour</span>
-          <div class="inline"><input type="color" id="titleColour"><button class="small" type="button" data-reset="titleColour">Default</button></div>
-        </div>
-        <div class="field">
-          <span>Table heading colour</span>
-          <div class="inline"><input type="color" id="headerColour"><button class="small" type="button" data-reset="headerColour">Default</button></div>
-        </div>
         <label class="field wide check" id="eachPageField">
           <input type="checkbox" id="eachPage">
           <span><i>Start every table on a new page.</i> Leave unticked to put tables together on a page when they fit.</span>
@@ -3401,10 +3410,14 @@ function renderDocSwitch() {
   const doc = curDoc(), pdf = isPdf(doc), cert = isCert(doc);
   $("docAbout").textContent = docChosen ? doc.about || "" : "";
   $("eachPageField").hidden = !!doc.onePerPage;
-  $("lookGeneral").hidden = pdf || cert;
+  // Logo, event name and colours now live in step 2, so the Word documents' layout box only holds
+  // "Start every table on a new page"; hide the box and its heading when that doesn't apply either.
+  const noLayout = !pdf && !cert && !!doc.onePerPage;
+  $("lookGeneral").hidden = pdf || cert || noLayout;
+  $("lookTitle").hidden = noLayout;
   $("lookScore").hidden = !pdf;
   $("lookCert").hidden = !cert;
-  $("lookTitle").textContent = pdf ? "Paper" : cert ? "Names and lining up" : "Logo, event name and layout";
+  $("lookTitle").textContent = pdf ? "Paper" : cert ? "Names and lining up" : "Layout";
   $("reactNote").hidden = pdf || cert || doc.footerNote === "";
   $("pages").hidden = pdf || cert;
   $("pdfView").hidden = !(pdf || cert);
@@ -4355,8 +4368,8 @@ document.querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click
   $(id).value = v; look[id] = v; renderPreview();
 }));
 $("reactNote").textContent = LAYOUT.reactive.footerNote
-  ? `Reactive dogs are always printed in bold black with the whole row highlighted yellow, and the footer note “${LAYOUT.reactive.footerNote}” in bold. Logo, event name and colours are shared by all the documents.`
-  : "Reactive dogs are always printed in bold black with the whole row highlighted yellow. Logo, event name and colours are shared by all the documents.";
+  ? `Reactive dogs are always printed in bold black with the whole row highlighted yellow, and the footer note “${LAYOUT.reactive.footerNote}” in bold. The logo, event name and colours are set in step 2.`
+  : "Reactive dogs are always printed in bold black with the whole row highlighted yellow. The logo, event name and colours are set in step 2.";
 
 /* ---------- Organisation (saved for the results sheets) ---------- */
 const ORG_OWN = "__own";
