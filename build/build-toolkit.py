@@ -20,6 +20,16 @@ import filecmp, html, pathlib, sys, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from report_section import add_report, strip_report  # noqa: E402
 
+# ---------------------------------------------------------------------------
+# TOOLS: one entry per tool page, in the order users use them (this order sets
+# the "Page N of 5" numbers and the order of cards on the home page).
+#   src       the source page in src/          out    the page name on the site
+#   title     the tool's name                  icon   picture on its card (see ICONS)
+#   does      one line on the home page card   need   "Start with:" line on the card
+#   own_next  True = the page has its own "Next step" buttons, so no box is added
+#   optional  True = the card is labelled "Optional"
+# To add a tool: add its page to src/ and a line here, then rebuild.
+# ---------------------------------------------------------------------------
 TOOLS = [
     dict(src="Trial-Entry-Payment-Split.html", out="payment-split.html", title="Payment Split", own_next=True, icon="pay",
          does="Split your entries into Paid, Part Paid and Not Paid.",
@@ -39,10 +49,15 @@ TOOLS = [
 ]
 TITLES = [t["title"] for t in TOOLS]
 
+# Wording used in the added "Next step" boxes (for pages without their own), the
+# last step's box, and the note on the home page.
 ARRIVE = "Drop the file you just downloaded into it."
 LAST_STEP = ("That's the last step.", "Open each results sheet in Excel to check it, then the admin team types in the points and times on the day. Send the finished sheet to SSANZ.")
 FRONT_NOTE = "You don't have to use every tool. Steps 1–3 each work on their own with an entries download; Trial Documents needs the file from Trial Lists, and Results Sheets needs the file saved from Trial Documents plus the SSANZ results files zip."
 
+# NAV_CSS / LEAVE_JS / STEP_CSS: styles and script added to every tool page:
+# the "Home page" bar, a warning if the user leaves without saving, and the shared
+# step-card layout (yellow "action" boxes, white "output" boxes, step bubbles).
 NAV_CSS = """
 .crumbs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; font-size: 14px; margin-bottom: -12px; }
 .crumbs a { color: var(--accent); font-weight: 700; text-decoration: none; }
@@ -157,15 +172,19 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--accent); 
 .carried span { color: var(--ink); overflow-wrap: anywhere; }
 header .lede { max-width: none; text-wrap: pretty; }
 """
+# The Help section: the build puts the "Next step" box just before it, and the
+# "Report a problem" section just after it. Every source page must have exactly one.
 HELP = '  <section class="help">'
 
 
+# The "← Home page · Page N of 5" bar for tool number i (counting from 0).
 def nav(i):
     return (f'  <nav class="crumbs" aria-label="SSANZ Trial Tool">'
             f'<a href="index.html">← Home page</a>'
             f'<span>Page {i + 1} of {len(TOOLS)}</span></nav>\n' + LEAVE_JS)
 
 
+# The "Next step" box for tool i, or nothing if the page has its own next-step buttons.
 def next_step(i):
     if TOOLS[i].get("own_next"):
         return ""  # the page has its own next-step tiles
@@ -201,6 +220,7 @@ def strip_tool(text, i):
     return text
 
 
+# Small line drawings (SVG) used on the home page cards.
 ICONS = {'pay': '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>', 'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', 'lists': '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>', 'print': '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>', 'results': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>', 'draw': '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/>'}
 
 
@@ -208,6 +228,7 @@ def icon(name):
     return f'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{ICONS[name]}</svg>'
 
 
+# One tool's card on the home page.
 def card(i, t):
     opt = '<span class="opt">Optional</span>' if t.get("optional") else ""
     return f"""      <li>
@@ -223,6 +244,8 @@ def card(i, t):
       </li>"""
 
 
+# INDEX: the whole home page. __CARDS__ is replaced by the tool cards. Edit the
+# wording of the home page here (it has no source file in src/).
 INDEX = """<!doctype html>
 <html lang="en">
 <head>
@@ -368,11 +391,13 @@ __CARDS__
 """
 
 
+# Build index.html: the home page with one card per tool.
 def front_page():
     cards = "\n".join(card(i, t) for i, t in enumerate(TOOLS))
     return add_report(INDEX.replace("__CARDS__", cards), "", TITLES)
 
 
+# Build every tool page from src/ into the out folder, plus the home page.
 def build(src, out):
     src, out = pathlib.Path(src), pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -382,6 +407,7 @@ def build(src, out):
     (out / "index.html").write_text(front_page(), encoding="utf-8", newline="\n")
 
 
+# The reverse of build: recover the src/ pages from the built site pages.
 def strip(site, src):
     site, src = pathlib.Path(site), pathlib.Path(src)
     src.mkdir(parents=True, exist_ok=True)

@@ -1,3 +1,47 @@
+<!--
+  ============================================================================
+  SSANZ TRIAL TOOL: RESULTS SHEETS (step 5; source file)
+  ============================================================================
+  WHAT THIS PAGE DOES
+    Fills in the official SSANZ results spreadsheet for each class: organisation,
+    Org Ref ID, date, venue, Trial #, judges, and every team (dog no., dog name,
+    handler ID, handler name). The results team then enters scores into it on the
+    day and uploads it to the SSANZ database.
+    It needs two things dropped in:
+      1. the trial spreadsheet (saved from Trial Documents, so it has a
+         "Tool Settings" tab with the trial details), and
+      2. the blank results sheets zip downloaded from the SSANZ website
+         (one zip per sport: Nosework and/or Buried Hides).
+    The SSANZ sheets are filled in WITHOUT re-saving them through a spreadsheet
+    library: the page opens the .xlsx (a zip of XML files) with JSZip and writes
+    only the needed cells, so SSANZ's formulas, locking and formatting stay intact.
+
+  HOW THE FILE IS LAID OUT
+    1. Styles.  2. The visible page (steps 1-5, warning panels, Help).
+    3. JSZip library.  4. The script:
+         - HANDOVER (shared with the other tools)
+         - SETTINGS: organisations list, class codes, labels on the SSANZ sheet
+         - Checks for Org Ref ID and Trial #, dates, class codes, sorting, names
+         - Reading .xlsx files directly (sharedStrings, sheetRows, readWorkbook)
+         - Unpacking a dropped zip / .gz / .tar
+         - Reading the trial spreadsheet (readTrial) and the SSANZ sheet (readTemplate)
+         - Writing cells, adding rows for big classes, recalculating on open
+         - planSheet (what will be written and any problems) and buildSheet
+         - The page: files, classes, details form, checks, download
+
+  IMPORTANT
+    - SOURCE file: the live page is results-sheets.html, made by build/build-toolkit.py.
+      Edit this file and rebuild; never edit results-sheets.html by hand.
+    - Saved file names (outputName) must stay as SSANZ expects them.
+    - Everything happens in the user's browser. Nothing is uploaded or stored.
+
+  COMMON CHANGES (all in the SETTINGS block near the top of the script)
+    - A new or renamed organisation:   ORGANISATIONS (keep the same as Trial Documents)
+    - A new sport or level:            SPORTS, LEVELS, VARIANTS
+    - SSANZ changes a label on its sheet: SHEET_LABELS (must match the sheet exactly)
+    - Nosework search columns:         SECTIONS
+  ============================================================================
+-->
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,6 +51,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- Page styles. Colours are variables in ":root" (light) and repeated for dark mode. -->
 <style>
 :root {
   --bg: #f5f6f2;
@@ -169,6 +214,7 @@ a.tile { text-decoration: none; }
 </head>
 <body>
 
+<!-- ===== VISIBLE PAGE STARTS HERE ===== -->
 <div class="wrap">
   <header>
     <p class="eyebrow">SSANZ Trial Tool</p>
@@ -176,6 +222,7 @@ a.tile { text-decoration: none; }
     <p class="lede">Use this page to fill in the official SSANZ results spreadsheet for each class, ready for the admin team to type in the points and times.</p>
   </header>
 
+  <!-- The five step bubbles across the top, ticked off by the script as the user goes. -->
   <ol class="steps" id="steps" aria-label="Steps on this page" style="--n: 5">
     <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Add your files</span></li>
     <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="num">Step 2</span><span class="what">Choose the class</span></li>
@@ -185,6 +232,7 @@ a.tile { text-decoration: none; }
   </ol>
   <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: outputs to check</span></p>
 
+  <!-- STEP 1: add the trial spreadsheet and the SSANZ zip. "gapBox" appears if Trial Documents hasn't collected every trial detail yet. -->
   <section class="stepcard" id="step1">
     <div class="stephead"><span class="badge">1</span><div><h2>Add your files</h2><p class="hint">This page needs two files: your trial spreadsheet, and the appropriate SSANZ results file ZIP.</p></div></div>
     <div class="stepbody">
@@ -225,6 +273,7 @@ a.tile { text-decoration: none; }
         <ul class="gaplist" id="gapList"></ul>
         <div class="actions"><button class="primary" type="button" id="gapGo">Open Trial Documents with this file</button></div>
       </section>
+  <!-- STOP panel: shown when a dropped file can't be used, with what to do instead. -->
   <section class="panel stop" id="stop" hidden aria-live="polite">
     <h2 id="stopTitle">This file can't be used</h2>
     <ul class="msgs" id="stopList"></ul>
@@ -236,6 +285,7 @@ a.tile { text-decoration: none; }
   <div class="stepcards" id="result">
     <span id="resultTitle" hidden></span><span id="resultTag" hidden></span>
 
+    <!-- STEP 2: choose the class (one results sheet per class; each is ticked when downloaded). -->
     <section class="stepcard locked" id="step2">
       <div class="stephead"><span class="badge">2</span><div><h2>Choose the class</h2><p class="hint">One results sheet per class. Do them in turn: each one is ticked when it's downloaded.</p></div></div>
       <p class="waiting">Do step 1 first.</p>
@@ -246,6 +296,7 @@ a.tile { text-decoration: none; }
       </div>
     </section>
 
+    <!-- STEP 3: check the details (organisation, date, venue, Trial #, judges, order of teams, questions about odd names). -->
     <section class="stepcard locked" id="step3">
       <div class="stephead"><span class="badge">3</span><div><h2>Check the details</h2><p class="hint" id="detailsHelp">Filled in from Trial Documents. A change made here goes on this results sheet only; to keep it, change it in Trial Documents.</p></div></div>
       <p class="waiting">Do step 1 first.</p>
@@ -274,6 +325,7 @@ a.tile { text-decoration: none; }
       </div>
     </section>
 
+    <!-- STEP 4: the list of teams that will go on the sheet. -->
     <section class="stepcard locked" id="step4">
       <div class="stephead"><span class="badge">4</span><div><h2>Check the teams</h2></div></div>
       <p class="waiting">Do step 1 first.</p>
@@ -293,6 +345,7 @@ a.tile { text-decoration: none; }
       </div>
     </section>
 
+    <!-- STEP 5: problems that stop the download, warnings, and the download button. -->
     <section class="stepcard locked" id="step5">
       <div class="stephead"><span class="badge">5</span><div><h2>Download the results sheet</h2></div></div>
       <p class="waiting">Do step 1 first.</p>
@@ -307,6 +360,7 @@ a.tile { text-decoration: none; }
     </section>
   </div>
 
+  <!-- HELP: plain-language notes for users. -->
   <section class="help">
     <h3>Help</h3>
     <details>
@@ -336,6 +390,7 @@ a.tile { text-decoration: none; }
   </section>
 </div>
 
+<!-- JSZip (pinned version) opens and rebuilds .xlsx files, which are zip files of XML. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 "use strict";
@@ -347,9 +402,12 @@ a.tile { text-decoration: none; }
    once. It's never sent anywhere and other tabs can't see it. Anything left over (for example if the
    next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
 const HANDOVER = (() => {
+  // KEY: the one storage slot used for the hand-over. MAX_AGE_MS: anything older than 5 minutes is thrown away unread.
+  // PAGES: short name -> [page file, name shown to the user]. Add a line here if a new step is added.
   const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
   const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  // The spreadsheet is stored as text (base64), because the storage only holds text. These helpers convert to and from text.
   const toB64 = buf => {
     const u = new Uint8Array(buf); let s = "";
     for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
@@ -482,6 +540,7 @@ const lower = v => norm(v).toLowerCase();
 const isBlank = v => norm(v) === "";
 
 /* ---------- Org Ref ID and Trial # ---------- */
+// An Org Ref ID is letters (and maybe digits) followed by 4 digits, e.g. KKW1907. orgPrefix gives the letters part ("KKW").
 const ORG_ID_RE = /^[A-Za-z][A-Za-z0-9]*\d{4}$/;
 const cleanCode = v => String(v ?? "").replace(/\s+/g, "");
 const orgPrefix = id => ORG_ID_RE.test(cleanCode(id)) ? cleanCode(id).slice(0, -4) : "";
@@ -525,6 +584,7 @@ function trialNoDateNote(no, orgId, iso) {
 }
 
 /* ---------- Dates ---------- */
+// Dates are kept as "2026-05-09" text; parseISO turns that into a date (or null if it isn't a real date).
 function parseISO(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
   if (!m) return null;
@@ -536,6 +596,7 @@ function excelSerial(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return (Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - Date.UTC(1899, 11, 30)) / 86400000;
 }
+// longDate: "Saturday 9 May 2026". dotDate: "09.05.2026" (used in the saved file name).
 const longDate = iso => { const d = parseISO(iso); return d ? `${DAYS_FULL[d.getDay()]} ${d.getDate()} ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}` : ""; };
 const dotDate = iso => { const d = parseISO(iso); return d ? `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}` : ""; };
 
@@ -551,6 +612,7 @@ function parseClass(code) {
 }
 
 /* ---------- Sorting: handler's first name, then surname, then dog ---------- */
+// Alphabetical order for the results sheet: handler's first name, then surname, then dog name, ignoring capitals.
 function sortDogs(dogs) {
   const cmp = (a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
   const parts = h => { const p = norm(h).split(" "); return [p[0] || "", p.slice(1).join(" ")]; };
@@ -567,6 +629,8 @@ const idValue = v => { const s = norm(v); return /^\d{1,15}$/.test(s) ? Number(s
 /* ---------- Names with marks in them (e.g. "Liam Drummond**") ----------
    Letters (any language), spaces, hyphens, apostrophes and full stops are normal; dog names may also have digits.
    Anything else could be a note someone typed, so the page asks what should go on the results sheet. */
+// NAME_OK: characters allowed in a name. cleanName: the name with any other characters (e.g. "**") taken out.
+// nameQuestions: the names that contain odd characters, so the user is asked whether to keep or clean each one.
 const NAME_OK = { handler: /^[\p{L}\p{M}\s'’.\-]*$/u, dog: /^[\p{L}\p{M}\p{N}\s'’.\-]*$/u };
 const cleanName = (field, v) => norm(String(v).replace(field === "dog" ? /[^\p{L}\p{M}\p{N}\s'’.\-]/gu : /[^\p{L}\p{M}\s'’.\-]/gu, " "));
 function nameQuestions(dogs) {
@@ -582,12 +646,15 @@ function nameQuestions(dogs) {
 const fixedName = (form, field, v) => { const k = field + "|" + norm(v); return form.fixes && form.fixes[k] != null ? form.fixes[k] : norm(v); };
 
 /* ---------- Judges: element of each search → column on the results sheet ---------- */
+// Which Nosework search column an element belongs to, e.g. "Exterior 2" -> ES (Exterior search).
 function sectionOf(text) {
   const w = (String(text || "").trim().split(/\s+/)[0] || "").toLowerCase().replace(/s$/, "");
   return SECTIONS.slice(0, 4).find(s => s.element.toLowerCase().replace(/s$/, "") === w) || null;
 }
 /* copies: the class's searches from Trial Documents [{ text, judge }]. columns: the search keys the sheet has.
    → { judges: { CS: "Name", … }, from: { CS: "Containers", … }, notes: [] } */
+// mapJudges: matches each judge entered in Trial Documents to the right "Judge:" box on the sheet.
+// Two different judges for the same search, or a search with no column, come back as notes for the user to check.
 function mapJudges(copies, columns, sport) {
   const list = (copies || []).map((c, k) => ({ n: k + 1, text: norm(c.text), judge: norm(c.judge) }));
   const judges = {}, from = {}, notes = [];
@@ -614,6 +681,7 @@ function mapJudges(copies, columns, sport) {
    Reading .xlsx files with JSZip (no other library)
    ========================================================================= */
 const parseXml = text => new DOMParser().parseFromString(text, "application/xml");
+// Small helpers for reading the XML inside an .xlsx: child elements, column letters <-> numbers (A=1, AA=27), cell refs.
 const kids = (node, name) => [...node.childNodes].filter(n => n.nodeType === 1 && n.localName === name);
 const kid = (node, name) => kids(node, name)[0] || null;
 const colNum = letters => [...letters.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
@@ -627,6 +695,7 @@ const resolvePath = (base, target) => {
 };
 const textOf = node => [...node.getElementsByTagNameNS(MAIN_NS, "t")].map(t => t.textContent).join("");
 
+// Excel stores most text once in a shared list and points to it from cells; this reads that list.
 async function sharedStrings(zip) {
   const f = zip.file("xl/sharedStrings.xml");
   if (!f) return [];
@@ -642,6 +711,7 @@ async function sheetList(zip) {
   const sheets = kid(wb.documentElement, "sheets");
   return kids(sheets, "sheet").map(s => ({ name: s.getAttribute("name"), path: resolvePath("xl/workbook.xml", target[s.getAttributeNS(REL_NS, "id")] || "") }));
 }
+// The value of one cell from the sheet XML (text, number or formula result).
 function cellValue(c, strings) {
   const t = c.getAttribute("t") || "n";
   if (t === "inlineStr") { const is = kid(c, "is"); return is ? textOf(is) : ""; }
@@ -667,6 +737,7 @@ function sheetRows(doc, strings) {
   for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
   return rows;
 }
+// A whole .xlsx as { sheets: [{ name, path, rows }] }.
 async function readWorkbook(zip) {
   const strings = await sharedStrings(zip);
   const list = await sheetList(zip);
@@ -679,6 +750,7 @@ async function readWorkbook(zip) {
 }
 
 /* ---------- Unpacking what was dropped: .xlsx, .zip, .gz, .tar ---------- */
+// Some browsers/computers re-pack downloads as .gz or .tar; these unpack them so the user doesn't have to.
 async function gunzip(bytes) {
   if (typeof DecompressionStream === "undefined") throw new Error("This browser can't open GZip files.|Use an up-to-date Chrome, Edge, Firefox or Safari, or unzip the file first and drop the results file for your level.");
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
@@ -720,6 +792,8 @@ async function unpack(name, bytes) {
 }
 
 /* ---------- The trial spreadsheet ---------- */
+// A short check value worked out from the settings text. If anyone edits the Tool Settings tab by hand,
+// the value no longer matches and the tools refuse to trust it. Keep identical in Trial Lists and Trial Documents.
 function fingerprint(str) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let i = 0; i < str.length; i++) {
@@ -1011,6 +1085,8 @@ function planSheet(job) {
   }
   return { stops, warns, values, dogs, extra };
 }
+/* Make the finished results sheet: a fresh copy of the blank SSANZ file, extra rows added if the class is big,
+   the values written in, old formula results cleared, and Excel told to recalculate when it opens. */
 async function buildSheet(tpl, values, extra = 0) {
   const zip = await JSZip.loadAsync(await tpl.zip.generateAsync({ type: "uint8array" }));   // a fresh copy each time
   const opts = { createFolders: false };
@@ -1028,6 +1104,8 @@ async function buildSheet(tpl, values, extra = 0) {
   zip.file("xl/workbook.xml", recalcOnOpen(await zip.file("xl/workbook.xml").async("string")), opts);
   return zip.generateAsync({ type: "blob", mimeType: XLSX_MIME, compression: "DEFLATE" });
 }
+/* The saved file name, e.g. "Nosework_Advanced_K9_Kitea_Scent_09.05.2026_KKW052601.xlsx". Keep this pattern: the
+   results team and SSANZ rely on it. */
 function outputName(tpl, cls, form) {
   const safe = s => norm(s).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_");
   const sport = (SPORTS[tpl.sport] || {}).file || tpl.sport;
@@ -1039,6 +1117,7 @@ function outputName(tpl, cls, form) {
    The page
    ========================================================================= */
 const $ = id => document.getElementById(id);
+// el(): a quick way to build page elements, e.g. el("p", { class: "note" }, "text").
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -1049,6 +1128,8 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 const ORG_OWN = "__own";
+// S holds everything on the page: the trial file, the SSANZ templates found (by sport and level), the chosen class,
+// what the user has typed for each class (forms), the team order, and which classes are done.
 const S = { trial: null, trialName: "", templates: new Map(), pick: "", forms: {}, example: true, order: "alpha", done: new Set(), cameFrom: "" };
 const tplKey = (sport, level) => `${sport}|${String(level).toLowerCase()}`;
 
@@ -1056,6 +1137,7 @@ function msgEl(m) {
   const kind = { stop: "Needs fixing", warning: "Check", info: "Note" }[m.type] || "Note";
   return el("li", { class: "msg " + m.type }, el("span", { class: "kind", text: kind }), el("p", { text: m.text }), m.fix ? el("p", { class: "fix", text: m.fix }) : null);
 }
+// Show the red "can't be used" panel with each problem and how to fix it.
 function showStop(title, msgs) {
   $("stopTitle").textContent = title;
   $("stopList").textContent = "";
@@ -1065,6 +1147,7 @@ function showStop(title, msgs) {
 }
 $("stopBack").addEventListener("click", () => { $("stop").hidden = true; $("drop").focus(); });
 function status(msg, err) { const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " error" : ""); s.hidden = !msg; }
+// Error messages are written "problem|how to fix it"; splitErr separates the two parts.
 const splitErr = e => { const [text, fix] = String(e && e.message || e).split("|"); return { text, fix: fix || "" }; };
 
 /* ---------- Example (made-up names only) ---------- */
@@ -1084,6 +1167,7 @@ function exampleTrial() {
 }
 
 /* ---------- Files ---------- */
+// Add dropped files: unpack any zip, then sort each .xlsx into "trial spreadsheet" or "SSANZ results sheet".
 async function addFiles(fileList) {
   status("Reading…");
   $("stop").hidden = true;
@@ -1134,6 +1218,7 @@ drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") 
 /* ---------- State for the chosen class ---------- */
 const trial = () => S.trial || exampleTrial();
 const current = () => trial().classes.find(c => c.tab === S.pick) || null;
+// The details for one class, filled from Trial Documents the first time, then kept as the user changes them.
 function formFor(c) {
   if (S.forms[c.tab]) return S.forms[c.tab];
   const t = trial(), tpl = c.pc ? S.templates.get(tplKey(c.pc.sport, c.pc.level)) : null;
@@ -1209,6 +1294,7 @@ $("gapGo").addEventListener("click", async () => {
   if (window.ssanzMarkSaved) window.ssanzMarkSaved();
   HANDOVER.send(await S.trialFile.arrayBuffer(), S.trialFile.name, "documents", "results", false);
 });
+// Show which SSANZ zips are still needed (one per sport at this trial) and unlock the later steps when all are in.
 function syncRS() {
   const gaps = trialGaps();
   renderGaps(gaps);
@@ -1259,6 +1345,7 @@ function syncOrgSelect(form) {
   if (o && o.own) { $("orgName").value = o.name || ""; $("orgId").value = o.id || ""; }
 }
 
+// Draw step 3 (details, judges) and step 4 (teams) for the chosen class.
 function renderForm() {
   const c = current();
   $("detailsStep").hidden = !c;
@@ -1334,6 +1421,7 @@ function job() {
   if (!c) return null;
   return { cls: c, form: formFor(c), tpl: c.pc ? S.templates.get(tplKey(c.pc.sport, c.pc.level)) || null : null, dogs: c.dogs };
 }
+// Draw step 5: problems that stop the download (red), warnings (amber), and enable the download button if there are no problems.
 function renderChecks() {
   const j = job(), ul = $("checks");
   ul.textContent = "";
@@ -1350,6 +1438,7 @@ function renderChecks() {
 
 /* ---------- Form events ---------- */
 const form = () => { const c = current(); return c ? formFor(c) : null; };
+// ---------- Form events: every change in step 3 updates the stored details and re-checks ----------
 $("org").addEventListener("change", e => {
   const f = form(); if (!f) return;
   const v = e.target.value;
@@ -1369,6 +1458,7 @@ $("venue").addEventListener("input", e => { const f = form(); if (f) { f.venue =
 $("trialNo").addEventListener("input", e => { const f = form(); if (f) { f.trialNo = e.target.value; renderChecks(); } });
 $("trialNo").addEventListener("change", e => { const f = form(); if (f) { f.trialNo = fixTrialNo(e.target.value, f.org ? f.org.id : ""); e.target.value = f.trialNo; renderTrialOk(); renderChecks(); } });
 
+// Download: build the sheet, save it to Downloads, tick the class as done.
 $("download").addEventListener("click", async () => {
   const j = job(); if (!j || !j.tpl) return;
   const plan = planSheet(j);

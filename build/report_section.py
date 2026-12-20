@@ -6,8 +6,11 @@ testing is over).
 """
 import html, json
 
+# Who problem reports are addressed to. Set to "" to remove the section from every page, then rebuild.
+# Left empty (Dec 2026): the section is removed, so no personal email address is in the page code.
 REPORT_TO = ""
 
+# Styles for the "Report a problem" section.
 REPORT_CSS = """
 .report details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .report summary { cursor: pointer; padding: 14px 18px; font-family: var(--font-display); font-size: 17px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
@@ -35,6 +38,8 @@ REPORT_CSS = """
 """
 
 
+# The section itself: a form (which page, what happened) that opens the tester's own email app
+# with the report filled in. The page never sends anything itself.
 def report_html(tool_title, tool_titles):
     """The section's HTML and script. tool_title: this page's tool ("" on the front page)."""
     if not REPORT_TO:

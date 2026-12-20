@@ -1,3 +1,41 @@
+<!--
+  ============================================================================
+  SSANZ TRIAL TOOL: PAYMENT SPLIT (step 1, optional; source file)
+  ============================================================================
+  WHAT THIS PAGE DOES
+    The user drops in the SSANZ entries download (.xlsx or .csv). The page reads
+    the "Amount Due" column and adds three tabs to the same spreadsheet:
+    "Paid", "Part Paid" and "Not Paid". Each tab is an exact copy of the matching
+    rows, in their original order. The page also lists who still owes money.
+
+  HOW THE FILE IS LAID OUT
+    1. Styles (the look of the page).
+    2. The visible page: header, step 1 (drop the file), step 2 (results),
+       step 3 (save buttons), then the Help section.
+    3. Two libraries loaded from the internet: ExcelJS (reads/writes .xlsx)
+       and PapaParse (reads .csv).
+    4. The script, in this order:
+         - HANDOVER: passes the file to the next tool without re-dropping it
+         - excelSafe: stops Excel saying the saved file needs repairing
+         - File names: "Nov 26 Payments Version 01 (12 Nov).xlsx"
+         - The payment rules (money, paidSomething, splitPayments)
+         - Reading the file, writing the tabs, showing the results
+         - Saving and the made-up example shown when the page opens
+
+  IMPORTANT
+    - This is a SOURCE file. The live page (payment-split.html) is made from it
+      by build/build-toolkit.py, which adds the home-page bar, the "Next step"
+      box, the problem-report section and the shared step styles. Edit this
+      file, then rebuild; never edit payment-split.html by hand.
+    - Everything happens in the user's browser. Nothing is uploaded or stored.
+
+  COMMON CHANGES
+    - Tab names:          TABS (search for "const TABS")
+    - Column headings:    DUE_HEADER, PAID_HEADER, TOTAL_HEADER (lower case)
+    - The paid rules:     splitPayments()
+    - Words on the page:  the HTML below (step cards and Help section)
+  ============================================================================
+-->
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,6 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- Page styles. Colours are set once as variables in ":root" (light) and repeated for dark mode. -->
 <style>
 :root {
   --bg: #f5f6f2;
@@ -46,15 +85,18 @@ h1 { font-family: var(--font-display); font-size: clamp(30px, 6vw, 42px); line-h
 .lede { margin: 0; color: var(--muted); max-width: 62ch; }
 .lede code, .help code { font-family: var(--font-mono); font-size: .9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
 
+/* The drop box where the user drags in their file. */
 .drop { border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); padding: 32px 20px; text-align: center; cursor: pointer; display: grid; gap: 6px; justify-items: center; transition: border-color .15s, background .15s; }
 .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .drop strong { font-family: var(--font-display); font-size: 20px; }
 .drop span { color: var(--muted); font-size: 14px; }
 
+/* One-line status / error message under the drop box. */
 .status { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 15px; }
 .status.error { background: transparent; border: 1px solid var(--warn); color: var(--warn); }
 
+/* "Which tab should I use?" list, shown only when several tabs could be the entries. */
 .picker { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface); }
 .picker h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
 .picker-list { display: grid; gap: 8px; }
@@ -69,6 +111,7 @@ h1 { font-family: var(--font-display); font-size: clamp(30px, 6vw, 42px); line-h
 .tag { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
 .file { color: var(--muted); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
 
+/* The four number boxes: entries read, paid, part paid, not paid. */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .stat { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; }
 .stat b { font-family: var(--font-display); font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1.1; }
@@ -80,6 +123,7 @@ h1 { font-family: var(--font-display); font-size: clamp(30px, 6vw, 42px); line-h
 .owing { margin: 0; font-size: 15px; }
 .owing b { font-variant-numeric: tabular-nums; }
 
+/* The "Start of the file name" box and the save buttons. */
 .namebox { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .namebox label { display: grid; gap: 3px; max-width: 340px; }
 .namebox label span { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
@@ -93,6 +137,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .note { font-size: 14px; color: var(--muted); margin: 0; }
 
 .sub { font-family: var(--font-display); font-size: 17px; margin: 0; }
+/* The "who still owes" table. */
 .table-box { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-height: 420px; overflow-y: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -105,6 +150,7 @@ td.m, th.m { text-align: right; font-variant-numeric: tabular-nums; }
 tr:last-child td { border-bottom: 0; }
 .empty { padding: 14px; color: var(--muted); margin: 0; }
 
+/* The Help section at the bottom of the page. */
 .help { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 10px; font-size: 15px; }
 .help h3 { font-family: var(--font-display); font-size: 17px; margin: 0; }
 .help ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); max-width: 66ch; }
@@ -115,6 +161,7 @@ tr:last-child td { border-bottom: 0; }
 </head>
 <body>
 
+<!-- ===== VISIBLE PAGE STARTS HERE ===== -->
 <div class="wrap">
   <header>
     <p class="eyebrow">SSANZ Trial Tool</p>
@@ -122,6 +169,7 @@ tr:last-child td { border-bottom: 0; }
     <p class="lede">Use this page to split your entries into Paid, Part Paid and Not Paid.</p>
   </header>
 
+  <!-- The three step bubbles across the top. The script (setStep) ticks them off as the user goes. -->
   <ol class="steps" id="steps" aria-label="Steps on this page">
     <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Drop in your entries file</span></li>
     <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="num">Step 2</span><span class="what">Check who still owes</span></li>
@@ -129,6 +177,7 @@ tr:last-child td { border-bottom: 0; }
   </ol>
   <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: outputs to check</span></p>
 
+  <!-- STEP 1: drop in the file. The hidden "picker" box appears only if several tabs have an "Amount Due" column. -->
   <section class="stepcard" id="step1">
     <div class="stephead"><span class="badge">1</span><div><h2>Drop in your entries file</h2><p class="hint">Use the trial entries download from the SSANZ website (Excel .xlsx or .csv). Drag the file onto the box below, or click the box to find it.</p></div></div>
     <div class="stepbody">
@@ -151,6 +200,7 @@ tr:last-child td { border-bottom: 0; }
     </div>
   </section>
 
+  <!-- STEP 2: results (counts, total owing, table of who still owes). Filled in by render() in the script. -->
   <section class="stepcard locked" id="step2" aria-live="polite">
     <div class="stephead"><span class="badge">2</span><div><h2>Check who still owes</h2></div></div>
     <p class="waiting">Do step 1 first.</p>
@@ -174,6 +224,7 @@ tr:last-child td { border-bottom: 0; }
     </div>
   </section>
 
+  <!-- STEP 3: file-name box and save buttons. Next step = hand the file to Email List; home page / stay = save to Downloads. -->
   <section class="stepcard locked" id="step3">
     <div class="stephead"><span class="badge">3</span><div><h2>Save your file</h2><p class="hint">Choose what to do next.</p></div></div>
     <p class="waiting">Do step 1 first.</p>
@@ -193,6 +244,7 @@ tr:last-child td { border-bottom: 0; }
     </div>
   </section>
 
+  <!-- HELP: plain-language notes for users. The example box is filled with a copy of the made-up example when the page opens. -->
   <section class="help">
     <h3>Help</h3>
     <details>
@@ -213,6 +265,7 @@ tr:last-child td { border-bottom: 0; }
   </section>
 </div>
 
+<!-- Libraries, pinned to exact versions: ExcelJS reads and writes .xlsx, PapaParse reads .csv. Change versions in every tool at once. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
@@ -224,9 +277,12 @@ tr:last-child td { border-bottom: 0; }
    once. It's never sent anywhere and other tabs can't see it. Anything left over (for example if the
    next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
 const HANDOVER = (() => {
+  // KEY: the one storage slot used for the hand-over. MAX_AGE_MS: anything older than 5 minutes is thrown away unread.
+  // PAGES: short name -> [page file, name shown to the user]. Add a line here if a new step is added.
   const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
   const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  // The spreadsheet is stored as text (base64), because the storage only holds text. These helpers convert to and from text.
   const toB64 = buf => {
     const u = new Uint8Array(buf); let s = "";
     for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
@@ -326,10 +382,15 @@ function parseFileName(name, whats) {
   }
   return null;
 }
+/* ---------- Payment rules: settings ----------
+   Column headings this page looks for in row 1 of the entries tab (compared in lower case, so "Amount Due" matches).
+   TABS: the names of the three tabs it adds. If you rename them, also check SKIP_TABS and the other tools,
+   which skip these tabs when looking for the entries. */
 const DUE_HEADER = "amount due";
 const PAID_HEADER = "paid";
 const TOTAL_HEADER = "total cost";
 const TABS = { paid: "Paid", part: "Part Paid", none: "Not Paid" };
+// Tabs never offered as "the entries": the ones this page and Email List make.
 const SKIP_TABS = new Set([TABS.paid, TABS.part, TABS.none, "Emails"].map(s => s.toLowerCase()));
 
 /* Money text → number. null = blank, NaN = not a number. */
@@ -363,11 +424,13 @@ function splitPayments(rows) {
   if (di === -1) throw new Error("Couldn't find an 'Amount Due' column in the first row. Check this is a trial entries download.");
   const out = { paid: [], part: [], none: [], unclear: 0, entries: 0, owing: 0, owingList: [] };
   rows.forEach((r, i) => {
+        // Skip the heading row and completely blank rows.
     if (i === 0 || !r || r.every(v => String(v ?? "").trim() === "")) return;
     out.entries++;
     const paidRaw = pi === -1 ? "" : r[pi];
     let due = money(r[di]);
     let unclear = false;
+        // Amount Due is blank or unreadable: work it out as Total Cost minus Paid, if possible.
     if (due === null || Number.isNaN(due)) {
       const total = ti === -1 ? NaN : money(r[ti]);
       let paidN = money(paidRaw);
@@ -376,6 +439,7 @@ function splitPayments(rows) {
       else if (due === null && total === null) due = 0; // no cost recorded at all
       else unclear = true;
     }
+        // Decide the group. Under half a cent counts as paid (avoids rounding problems).
     let group;
     if (unclear) { group = "none"; out.unclear++; }
     else if (due <= 0.005) group = "paid";
@@ -395,9 +459,12 @@ function splitPayments(rows) {
   return out;
 }
 
+/* The rules above are kept separate from the page so they can be tested on their own (in Node).
+   Everything below this line only runs in a browser. */
 if (typeof module !== "undefined") { module.exports = { splitPayments, money, paidSomething, fileNameFor, parseFileName, cleanShortName, defaultShortName }; }
 else {
 const $ = id => document.getElementById(id);
+// "current" holds the spreadsheet being worked on: the workbook, its name and the version number for the next save.
 let current = null; // { wb, baseName, short, version }
 
 /* The file-name box: what the download will be called. */
@@ -410,6 +477,7 @@ function renderName() {
 }
 $("shortName").addEventListener("input", () => { if (current) { current.short = cleanShortName($("shortName").value); renderName(); } });
 
+/* The text shown in a spreadsheet cell, whatever kind of value it holds (plain, rich text, formula result, date). */
 function cellText(cell) {
   const v = cell.value;
   if (v == null) return "";
@@ -422,6 +490,7 @@ function cellText(cell) {
   return String(v);
 }
 
+/* A whole tab as a simple grid of text: rows[0] is row 1 (the headings). Blank rows stay as empty lists. */
 function sheetRows(ws) {
   const rows = [];
   ws.eachRow({ includeEmpty: true }, (row, n) => {
@@ -439,6 +508,7 @@ function plainValue(v) {
   return v;
 }
 
+/* Copy one row's values and cell formatting (fonts, fills, borders) to another tab. */
 function copyRow(src, dst) {
   src.eachCell({ includeEmpty: true }, (cell, c) => {
     const d = dst.getCell(c);
@@ -448,6 +518,8 @@ function copyRow(src, dst) {
   if (src.height) dst.height = src.height;
 }
 
+/* Add the Paid / Part Paid / Not Paid tabs. Old copies of these tabs are deleted first, so running it again
+   replaces them. Each tab gets the heading row, the matching rows, the same column widths and a frozen heading row. */
 function writeTabs(wb, src, split) {
   for (const name of Object.values(TABS)) {
     const old = wb.worksheets.find(w => w.name.toLowerCase() === name.toLowerCase());
@@ -466,8 +538,10 @@ function writeTabs(wb, src, split) {
   }
 }
 
+/* A number as NZ dollars, e.g. 1234.5 -> "$1,234.50". */
 function fmt(n) { return "$" + n.toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+/* Show the results in step 2: the four counts, the total still owing and the table of who still owes. */
 function render(split, label, isExample) {
   $("fileName").textContent = label.replace(/^[^·]*(· )?/, ""); $("fileName").hidden = !$("fileName").textContent;
   $("sRows").textContent = split.entries;
@@ -514,11 +588,13 @@ function setStep(n) {
   $("dropSub").textContent = n >= 2 ? "Wrong file? Drop or click to choose another." : "or click to choose · Excel (.xlsx) or CSV";
 }
 
+/* Show (or hide, if msg is empty) the message under the drop box. isError shows it as a warning. */
 function showStatus(msg, isError) {
   const s = $("status");
   s.textContent = msg; s.className = "status" + (isError ? " error" : ""); s.hidden = !msg;
 }
 
+/* Several tabs have an "Amount Due" column: show a button for each (with its entry count) and wait for the user to pick one. */
 function chooseTab(matches) {
   return new Promise(resolve => {
     const list = $("pickerList");
@@ -547,6 +623,10 @@ function csvValue(s) {
   return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(t.trim()) ? Number(t.trim()) : t;
 }
 
+/* ---------- Reading a dropped file ----------
+   handleFile runs when a file is dropped or chosen. It reads .xlsx or .csv, finds the entries tab, works out the
+   payment groups, adds the tabs and shows the results. "busy" counts files, so if a second file is dropped while
+   the first is still being read, the first one is ignored. Problems are shown to the user with how to fix them. */
 let busy = 0;
 async function handleFile(file) {
   const run = ++busy;
@@ -603,6 +683,7 @@ async function handleFile(file) {
   }
 }
 
+// Connect the drop box: clicking it, dragging a file onto it, or pressing Enter/Space when it's selected.
 $("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) handleFile(f); e.target.value = ""; });
 const drop = $("drop");
 ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
@@ -631,7 +712,9 @@ function saveFile(buf, filename) {
   a.href = URL.createObjectURL(new Blob([buf], { type: XLSX_TYPE })); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+/* Grey out the save buttons while a save is happening, so they can't be pressed twice. */
 function busyButtons(on) { ["goNext", "goMenu", "saveStay"].forEach(id => { $(id).disabled = on; }); }
+/* Save to Downloads, update the version number, then do "after" (e.g. go to the home page). */
 async function saveThen(after) {
   if (!current) return;
   busyButtons(true);
@@ -646,6 +729,7 @@ async function saveThen(after) {
 }
 $("goMenu").addEventListener("click", () => saveThen(() => { setTimeout(() => { window.location.href = "index.html"; }, 600); }));
 $("saveStay").addEventListener("click", () => saveThen(() => setStep(4)));
+// "Next step": hand the file straight to Email List in this tab. Nothing downloads here; the user saves it there.
 $("goNext").addEventListener("click", async () => {
   if (!current) return;
   busyButtons(true);
@@ -660,6 +744,9 @@ $("goNext").addEventListener("click", async () => {
   }
 });
 
+/* ---------- Made-up example ----------
+   Shown in the Help section ("See an example of what you'll get"). These names are invented: never put real
+   entries here. The example is drawn once, copied into the Help box, then cleared from step 2. */
 render(splitPayments([
   ["Entry Full Name", "Dog Pet Name", "Total Cost", "Paid", "Amount Due"],
   ["Kiri Example", "Moss", "60", "60", "0"],

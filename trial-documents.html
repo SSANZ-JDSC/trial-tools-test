@@ -1,3 +1,57 @@
+<!--
+  ============================================================================
+  SSANZ TRIAL TOOL: TRIAL DOCUMENTS (step 4; source file)
+  ============================================================================
+  WHAT THIS PAGE DOES
+    Takes the trial spreadsheet from Trial Lists and makes every printed trial
+    document from it:
+      Word (.docx) and PDF:  catalogue running orders, callboards,
+                             time stewards' sheets, judges' sheets,
+                             photographers' running order
+      PDF only:              judging (score) sheets for each level and element,
+                             and certificates printed onto SSANZ's A5 cards
+    It also collects the trial details that later steps need (organisation,
+    each class's date, venue, Trial #, judges, elements, hides) and saves them
+    into the spreadsheet's Tool Settings tab ("Save progress"), so Results
+    Sheets can use them. Every trial detail must be filled in before any
+    document can be downloaded.
+    Excellent hides can be fetched from the separate SSANZ Hide Draw (HIDE_DRAW):
+    only the Trial # is sent; no entries or personal details leave the computer.
+
+  HOW THE FILE IS LAID OUT
+    1. Styles (and the embedded Kalam handwriting font used on certificates).
+    2. The visible page: step 1 drop, step 2 trial details, step 3 choose the
+       document, step 4 the classes in it, step 5 download; Help.
+    3. ExcelJS and JSZip libraries.  4. The script:
+         a. HANDOVER (shared with the other tools)
+         b. SETTINGS: organisations, Hide Draw address, LAYOUT, DOCUMENTS, CLASS_NAMES
+         c. Titles, reading a tab, team numbers and break lines
+         d. The Word document builder, page fitting, the same tables as PDF
+         e. SCORE SHEETS settings and drawing; CERTIFICATES settings and drawing;
+            a small built-in PDF writer
+         f. A copy of Trial Lists' logic, used to check the trial spreadsheet is
+            up to date before documents are made
+         g. The page: steps, trial details, document choice, class cards,
+            preview, checks, certificates, logo, organisation, opening and
+            saving the trial spreadsheet, downloads
+
+  IMPORTANT
+    - SOURCE file: the live page is trial-documents.html, made by build/build-toolkit.py.
+      Edit this file and rebuild; never edit trial-documents.html by hand.
+    - Phone numbers must never appear on any printed document.
+    - Blocks marked "keep the same as ..." are copied in other tools. Change all copies together.
+    - Everything happens in the user's browser. Nothing is uploaded or stored.
+
+  COMMON CHANGES (search for the name in capitals)
+    - Organisations list:                ORGANISATIONS (keep the same as Results Sheets)
+    - Hide Draw web address:             HIDE_DRAW
+    - Fonts, colours, logo size, footer: LAYOUT
+    - Columns and sizes of each document, or a new document: DOCUMENTS
+    - Level names and default order:     CLASS_NAMES
+    - Judging sheet wording, search times, elements: SCORE_SHEETS / SCORE_SETTINGS
+    - Certificate text positions:        the CERTIFICATES settings block
+  ============================================================================
+-->
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,6 +61,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- Page styles. Colours are variables in ":root" (light) and repeated for dark mode. -->
 <style>
 :root {
   --bg: #f5f6f2;
@@ -369,6 +424,7 @@ header .lede { max-width: none; text-wrap: pretty; }
 </head>
 <body>
 
+<!-- ===== VISIBLE PAGE STARTS HERE ===== -->
 <div class="wrap">
   <nav class="crumbs" aria-label="SSANZ Trial Tool"><a href="index.html">← Home page</a><span>Page 4 of 5</span></nav>
   <script>
@@ -391,6 +447,7 @@ header .lede { max-width: none; text-wrap: pretty; }
     <p class="lede">Use this page to enter your trial details once, then print the running orders, callboards, time steward and judge sheets, judging sheets and certificates.</p>
   </header>
 
+  <!-- The five step bubbles across the top, updated by syncDocSteps() in the script. -->
   <ol class="steps" id="steps" aria-label="Steps on this page" style="--n: 5">
     <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Drop in your file</span></li>
     <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg></span><span class="num">Step 2</span><span class="what">Enter the trial details</span></li>
@@ -400,6 +457,7 @@ header .lede { max-width: none; text-wrap: pretty; }
   </ol>
   <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: outputs to check</span></p>
 
+  <!-- STEP 1: drop in the trial spreadsheet (or it arrives from Trial Lists without dropping). -->
   <section class="stepcard" id="step1">
     <div class="stephead"><span class="badge">1</span><div><h2>Drop in your file</h2><p class="hint" id="hint1">Use your trial spreadsheet from Trial Lists: the highest version, named like “Nov 26 Trial Data Version 04”. Drag the file onto the box below, or click the box to find it.</p></div></div>
     <div class="stepbody">
@@ -413,6 +471,7 @@ header .lede { max-width: none; text-wrap: pretty; }
         </label>
       </div>
       <p class="status" id="status" hidden></p>
+  <!-- STOP panel: the file can't be used yet (e.g. trial tabs not updated), with what to do. -->
   <section class="panel stop" id="stop" hidden aria-live="polite">
     <h2 id="stopTitle">This file can't be used yet</h2>
     <ul class="msgs" id="stopList"></ul>
@@ -435,6 +494,7 @@ header .lede { max-width: none; text-wrap: pretty; }
     <span id="resultTitle" hidden></span><span id="resultTag" hidden></span><p class="file" id="fileName" hidden></p>
     <div class="docswitch" id="docSwitch" hidden></div>
 
+    <!-- STEP 2: trial details for every class (organisation, date, venue, Trial #, judges, elements). Filled once, used by every document. -->
     <section class="stepcard locked" id="step2">
       <div class="stephead"><span class="badge">2</span><div><h2>Enter the trial details</h2><p class="hint">Everything here is entered once and used by every document and by Results Sheets. Every class must be complete before you can print.</p></div></div>
       <p class="waiting">Do step 1 first.</p>
@@ -493,6 +553,7 @@ header .lede { max-width: none; text-wrap: pretty; }
       </div>
     </section>
 
+    <!-- STEP 3: choose which document to make (one button per DOCUMENTS block, plus judging sheets and certificates). -->
     <section class="stepcard locked" id="step3">
       <div class="stephead"><span class="badge">3</span><div><h2>Choose a document</h2><p class="hint">Select documents in turn for downloading and printing.</p></div></div>
       <p class="waiting" id="wait3">Finish step 2 first.</p>
@@ -504,6 +565,7 @@ header .lede { max-width: none; text-wrap: pretty; }
       </div>
     </section>
 
+    <!-- STEP 4: the classes in the chosen document: tick which to include, copies, order, and document-specific options. Then the preview. -->
     <section class="stepcard locked" id="step4">
       <div class="stephead"><span class="badge">4</span><div><h2 id="step4Title">Set up and download</h2></div></div>
       <p class="waiting" id="wait4">Do step 3 first.</p>
@@ -586,6 +648,7 @@ header .lede { max-width: none; text-wrap: pretty; }
       </div>
     </section>
 
+    <!-- STEP 5: download buttons, and save progress / continue to Results Sheets / open in Trial Lists for late changes. -->
     <section class="stepcard locked" id="step5">
       <div class="stephead"><span class="badge">5</span><div><h2>Save your file</h2><p class="hint">Your trial details are saved in your trial spreadsheet, in your Downloads folder. Save before you leave this page.</p></div></div>
       <p class="waiting">Do step 1 first.</p>
@@ -603,6 +666,7 @@ header .lede { max-width: none; text-wrap: pretty; }
     </section>
   </div>
 
+  <!-- HELP: plain-language notes for users. -->
 
   <section class="help">
     <h3>Help</h3>
@@ -666,6 +730,7 @@ header .lede { max-width: none; text-wrap: pretty; }
   </div>
 </dialog>
 
+<!-- Libraries, pinned to exact versions: ExcelJS reads and writes .xlsx; JSZip builds the Word files (a .docx is a zip of XML). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -677,9 +742,12 @@ header .lede { max-width: none; text-wrap: pretty; }
    once. It's never sent anywhere and other tabs can't see it. Anything left over (for example if the
    next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
 const HANDOVER = (() => {
+  // KEY: the one storage slot used for the hand-over. MAX_AGE_MS: anything older than 5 minutes is thrown away unread.
+  // PAGES: short name -> [page file, name shown to the user]. Add a line here if a new step is added.
   const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
   const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  // The spreadsheet is stored as text (base64), because the storage only holds text. These helpers convert to and from text.
   const toB64 = buf => {
     const u = new Uint8Array(buf); let s = "";
     for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
@@ -1120,6 +1188,7 @@ const CLASS_NAMES = {
 /* ======================= end of settings ======================= */
 
 const TRIAL_TAB = /^[A-Za-z]+[1-9]$/;
+// The settings for one document: LAYOUT with that document's own DOCUMENTS settings laid over the top.
 const layoutFor = doc => {
   const l = { ...LAYOUT, ...doc };
   if (doc && doc.footerNote != null) l.reactive = { ...LAYOUT.reactive, footerNote: doc.footerNote };
@@ -1129,6 +1198,7 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAYS_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+// norm: tidied, lower-case text for matching (note: in this file norm also lower-cases). isBlank: nothing but spaces.
 const norm = s => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 const isBlank = v => String(v ?? "").trim() === "";
 
@@ -1171,6 +1241,7 @@ function ordinal(n) {
   if (s >= 11 && s <= 13) return "th";
   return ({ 1: "st", 2: "nd", 3: "rd" })[n % 10] || "th";
 }
+// Dates are kept as "2026-05-09"; parseISODate turns that into a date, or null if it isn't a real date.
 function parseISODate(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
   if (!m) return null;
@@ -1219,6 +1290,7 @@ function lineParts(t, layout) {
    Returns the line to print under the title, or "" for none. Nothing typed prints a line to write on. */
 const WRITE_IN = "Element(s): ______________________________";
 const WRITE_IN_ONE = "Element: ______________________";
+// The "Element: ..." line printed under a table title. With nothing typed, it prints a line to write on.
 function elementLine(el, layout) {
   if (!el || el.mode === "none" || !el.mode) return "";
   const text = String(el.text || "").trim();
@@ -1365,6 +1437,10 @@ const A4 = { w: 11906, h: 16838, top: 1134, bottom: 1134, side: 964, header: 454
 
 /* Left/right page margin in twips: a document's sideMarginMm, or the standard 17 mm. */
 const sideMargin = layout => layout && layout.sideMarginMm > 0 ? Math.round(layout.sideMarginMm * 56.7) : A4.side;
+/* ---------- Word XML building blocks ----------
+   hex: a colour as 6 hex digits. textOn: black or white text, whichever reads better on a fill colour.
+   xmlText: text made safe to put inside Word's XML. run: a piece of text with formatting.
+   para: a paragraph. tableXml: a whole table (heading row repeated on each page, rows kept together). */
 const hex = c => String(c || "000000").replace("#", "").toUpperCase().padStart(6, "0").slice(0, 6);
 function textOn(fill) {
   const h = hex(fill), ch = i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -1443,6 +1519,7 @@ function tableXml(t, opts, layout, widths) {
    start on a new page and run over with the heading row repeated. These estimates also group
    the preview into pages. */
 const TW_PER_PT = 20;
+// Column widths in Word's units, scaled so the columns fill the page width between the margins.
 function columnWidths(layout) {
   const usable = A4.w - 2 * sideMargin(layout);
   const total = layout.columns.reduce((a, c) => a + (c.width || 1), 0);
@@ -1473,10 +1550,12 @@ function headerHeight(logoMm, hasEvent, layout) {
   const content = Math.max(logoMm ? logoMm * 56.7 : 0, label ? LABEL_PT * TW_PER_PT * 1.2 : 0, hasEvent ? 12 * TW_PER_PT : 0);
   return A4.header + content + 120;
 }
+// Height available for tables on a page, after the header (logo / event name) and footer.
 function pageSpace(logoMm, hasEvent, layout) {
   const top = Math.max(A4.top, headerHeight(logoMm, hasEvent, layout) + 100);
   return A4.h - top - A4.bottom - 120;
 }
+// An estimate of a table's height, allowing for names that wrap onto two lines. Used to decide page breaks.
 function tableHeight(rows, layout, widths = columnWidths(layout)) {
   const line = layout.bodySizePt * TW_PER_PT * 1.15;
   const minRow = layout.rowHeightMm > 0 ? layout.rowHeightMm * 56.7 : 0;
@@ -1499,6 +1578,8 @@ const END_NOTE_PT = 11;
 const endNoteHeight = layout => layout.endNote ? 240 + 2 * END_NOTE_PT * TW_PER_PT * 1.2 : 0;   // two lines at most
 const elementHeight = (t, layout) => endNoteHeight(layout) + (lineParts(t, layout) ? (layout.elementSizePt || 12) * TW_PER_PT * 1.2 + 60 : 0)
   + (searchTimeText(t.cls, t.element, layout) ? layout.bodySizePt * TW_PER_PT * 1.2 + 60 : 0);
+// Group the tables into pages: a table goes on the current page if it fits, otherwise starts a new page.
+// Tables longer than a page start on a new page and run over with the heading row repeated.
 function planPages(tables, o, layout = layoutFor(DOCUMENTS[0])) {
   const space = pageSpace(o.logoMm || 0, !!o.hasEvent, layout);
   const widths = columnWidths(layout);
@@ -1625,6 +1706,7 @@ function buildDocx(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
    opts: as buildDocx, but logo = { bytes (JPEG), pxW, pxH } (see logoForPdf). Returns { bytes, pages }. */
 const PT = 25.4 / 72;   // mm per point
 const TWIP = 1 / 56.7;  // mm per twip
+// A colour in the form the PDF writer needs.
 function pdfColour(c, stroke) {
   const h = hex(c), v = i => f2(parseInt(h.slice(i, i + 2), 16) / 255);
   return `${v(0)} ${v(2)} ${v(4)} ${stroke ? "RG" : "rg"}`;
@@ -1650,6 +1732,7 @@ function wrapText(s, w, size, bold) {
   });
   return out;
 }
+// The same running orders / callboards / judges' sheets as a PDF, for users without Word. Follows the Word layout.
 function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
   const PAGE = { w: 210, h: 297, top: A4.top * TWIP, bottom: A4.bottom * TWIP, header: A4.header * TWIP, footer: A4.footer * TWIP };
   const side = sideMargin(layout) * TWIP, usable = PAGE.w - 2 * side;
@@ -2056,6 +2139,7 @@ function elementOf(text) {
   if (found.some(f => !f)) return null;
   return { base: found[0].base, label: found.map(f => f.label).join(" + ") };
 }
+// The search time printed on a judging sheet for an element (from the times in the SCORE_SHEETS settings).
 function timeFor(sheet, base) {
   const t = sheet.times || {};
   return t[base] != null ? t[base] : t.any != null ? t.any : "";
@@ -2087,6 +2171,7 @@ function ordinalWord(n) { return n + ordinal(n); }
 
 /* Long date for the sheets: "Saturday 9 May 2026". */
 const MONTHS_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// "Saturday 9th May 2026", as printed on certificates.
 function longDate(iso) {
   const d = parseISODate(iso);
   return d ? `${DAYS_FULL[d.getDay()]} ${d.getDate()} ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}` : "";
@@ -2172,6 +2257,8 @@ const PDF_WIN = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026
   0x0100: 0x81, 0x0101: 0x8D, 0x0112: 0x8F, 0x0113: 0x90, 0x012A: 0x9D, 0x012B: 0xA4, 0x014C: 0xA6, 0x014D: 0xA8, 0x016A: 0xAA, 0x016B: 0xAF };
 const PDF_DIFFS = "[127 /dotlessi 129 /Amacron 141 /amacron 143 /Emacron 144 /emacron 157 /Imacron 164 /imacron 166 /Omacron 168 /omacron 170 /Umacron 175 /umacron]";
 const PDF_FREED = new Set([0xA4, 0xA6, 0xA8, 0xAA, 0xAF]);   // Latin-1 codes given to macron letters
+// The PDF writer's code for one character. Macron vowels (ā ē ī ō ū) print properly; other accented letters
+// lose their accent; anything else prints as "?".
 function pdfCode(ch) {
   const u = ch.codePointAt(0);
   if (PDF_WIN[u] != null) return PDF_WIN[u];
@@ -2186,6 +2273,8 @@ const pdfCodes = s => Array.from(String(s ?? "")).map(pdfCode);
 const MM = 72 / 25.4;
 const f2 = n => (Math.round(n * 100) / 100).toString();
 
+/* ---------- The built-in PDF writer ----------
+   A minimal PDF maker: pages, text, lines, boxes, images and the embedded Kalam font. No library needed. */
 function PdfDoc() {
   this.pages = [];
 }
@@ -2317,6 +2406,7 @@ PdfDoc.prototype.bytes = function (title) {
   chunks.forEach(b => { out.set(b, at); at += b.length; });
   return out;
 };
+// Turn base64 text (how the embedded font and images are stored) back into bytes.
 function b64bytes(b64) {
   const bin = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
   const b = new Uint8Array(bin.length);
@@ -2334,6 +2424,7 @@ const SHEET = { w: 210, h: 148, mL: 10, mR: 10, mT: 8, gap: 4, mark: 11, rightMa
   size: { title: 12, field: 10.5, row: 10, box: 9.5, footer: 11, hides: 9, minus: 13 }, tableTop: 29.5 };
 const GREY = "0.92 g", ORANGE = "0.89 0.42 0.04 rg";
 
+// Draw one judging sheet for one team. "set" is the class and element; ox, oy is where on the page it goes.
 function drawSheet(pdf, set, dog, ox, oy) {
   const S = SHEET, Z = S.size, sh = set.sheet;
   const X = x => ox + x, Yy = y => oy + y;
@@ -2549,6 +2640,11 @@ function standardSearches(tabName, copies) {
 
 /* Trial Lists logic shared with this page (settings, Master List, trial tabs). Kept identical to Trial Lists. */
 const TL = (() => {
+/* NOTE FOR MAINTAINERS: the block below is a COPY of the logic section of Trial Lists (reached through "TL."),
+   so this page can read the Master List and trial tabs and check whether the trial tabs are up to date.
+   Only some of it is used here (readMaster, readTrialTab, planUpdate, audit, readSettings and the Sheet 1 checks).
+   Its version number (TOOL, below) is older than Trial Lists' own. If you change how Trial Lists stores or
+   reads the spreadsheet, copy the change here too. */
 /* =========================================================================
    Trial Lists: the logic (no spreadsheet library needed, so it can be tested on its own)
    ========================================================================= */
@@ -3350,6 +3446,7 @@ function cellText(cell) {
   }
   return String(v);
 }
+// A whole tab as a simple grid of text: rows[0] is row 1 (the headings).
 function sheetRows(ws) {
   const rows = [];
   ws.eachRow({ includeEmpty: true }, (row, n) => {
@@ -3413,6 +3510,8 @@ async function lockSheet1(ws) {
    sheets; the trial's own tab prints the certificates and certificate list, and is used for the results sheet. */
 const isSplitMain = (tab, tabs) => tabs.some(t => t.partOf === tab.name);
 const CERT_DOCS = new Set(["certificate", "certlist"]);
+// Which documents a tab can appear in. Parts of a split trial (NWAdv1-a) get everything except certificates;
+// the whole split trial (NWAdv1) gets only certificates.
 function docAllows(doc, tab, tabs = (state && state.tabs) || []) {
   if (tab.partOf) return !CERT_DOCS.has(doc.id) && !isCert(doc);
   if (isSplitMain(tab, tabs)) return CERT_DOCS.has(doc.id) || isCert(doc);
@@ -3462,12 +3561,14 @@ function el(tag, attrs = {}, ...kids) {
   kids.flat().forEach(k => k != null && e.append(k));
   return e;
 }
+// Redraw the document buttons, the class cards and the preview.
 function renderAll() { renderDocSwitch(); renderCards(); renderPreview(); }
 
 
 /* ---------- Steps on the page ----------
    1 drop the file · 2 trial details (must be complete) · 3 choose a document · 4 set up and download · 5 save. */
 const downloadedDocs = new Set();   // documents downloaded since the file was opened, ticked in the drop-down
+// Page progress flags, and handed / fileNow: the file that arrived from another step or was dropped.
 let docChosen = false, downloadedDoc = false, lastPhaseD = 0, handed = null, fileNow = null;
 function syncDocSteps() {
   if (!$("steps")) return;
@@ -3617,6 +3718,7 @@ function detailGaps() {
   return out;
 }
 const listWords = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+// The line under step 2 saying which trial details are still missing.
 function renderDetailStatus() {
   const box = $("detailStatus"); if (!box) return;
   box.textContent = "";
@@ -3632,6 +3734,7 @@ let gapRefreshers = [], cardRefreshers = new Map();
 /* A date or venue entered on one class fills in the classes below it that haven't been given their own:
    same date for the same trial number, a day later for each trial number higher (trial 2 is usually the next day). */
 const trialNumOf = tab => { const m = /([1-9])$/.exec(tab.cls); return m ? Number(m[1]) : 1; };
+// A date n days later (used to suggest dates for trial 2, trial 3 ...).
 function addDays(iso, n) {
   const d = parseISODate(iso); if (!d) return "";
   d.setDate(d.getDate() + n);
@@ -3657,7 +3760,9 @@ function fillOnward() {
   });
   refreshGaps(); markDirty(); renderPreview();
 }
+// Re-check what's missing, everywhere it's shown.
 function refreshGaps() { gapRefreshers.forEach(fn => fn()); renderDetailStatus(); syncDocSteps(); }
+// Draw step 2: one card per class with date, venue, Trial #, and the searches (element, judge, hides).
 function renderDetails() {
   const ol = $("detailCards");
   ol.textContent = "";
@@ -3723,10 +3828,12 @@ function spareField(tab, id) {
   return el("label", { class: "field spare-field", for: id + "p" },
     el("span", { text: "Do you want to print spare judging sheets for each search with the available information pre-entered? If so, how many?" }), sel);
 }
+// "1. Containers – Jane Judge (2 hides)": a one-line summary of a class's searches.
 function searchSummary(tab) {
   const s = copiesOf(tab, detailDoc(tab)), fixed = fixedElementOf(tab);
   return s.map((c, k) => `${k + 1}. ${fixed || c.text || "?"}${c.judge ? ` – ${c.judge}` : ""}${c.hides ? ` (${c.hides} ${Number(c.hides) === 1 ? "hide" : "hides"})` : ""}`).join(" · ");
 }
+// Draw step 4: one card per class for the chosen document (tick to include, copies, order buttons).
 function renderCards() {
   renderDetails();
   const ol = $("cards");
@@ -3786,6 +3893,7 @@ function renderCards() {
 
 /* Venue: classes on the same day usually share one, so it's filled in for them; any can be typed over. */
 function setVenueBox(t) { const box = $("c" + state.tabs.indexOf(t) + "v"); if (box && document.activeElement !== box) box.value = t.venue || ""; }
+// When a venue is typed, offer it to other classes on the same day that have no venue yet.
 function shareVenue(tab, before) {
   if (!tab.date || !tab.venue) return;
   state.tabs.forEach(t => {
@@ -3872,6 +3980,7 @@ function copiesBlock(tab, id, doc, details = false) {
    the 5th. Nothing else on the page is sent: only the Trial #. */
 const drawNotes = new Map();   // tab name → { kind: "ok" | "stop" | "busy", text }
 const hideDrawLink = trialNo => HIDE_DRAW.page + (cleanCode(trialNo) ? "?trial=" + encodeURIComponent(cleanCode(trialNo)) : "");
+// The "Get hides from SSANZ Hide Draw" button, shown only for classes whose hides are drawn (Excellent).
 function drawBox(tab, copies) {
   const sc = scoreClass(tab.cls);
   if (!sc || sc.sheet.hides !== "operator" || !HIDE_DRAW.script) return null;
@@ -3900,6 +4009,7 @@ function matchDraw(copies, searches) {
   const t = String(copies[k].text || "").trim();
   return { hides, fifth: t ? `The second ${t} search` : "The last search" };
 }
+// Ask the SSANZ Hide Draw for this class's hides, using only its Trial #, and fill them in.
 async function hidesFromDraw(tab, copies) {
   const say = (kind, text) => { drawNotes.set(tab.name, { kind, text }); renderCards(); };
   const no = fixTrialNo(tab.trialNo, orgIdNow());
@@ -3945,6 +4055,7 @@ function hidesWarning(tab, copies) {
    Other opens a box to type the element. On the judging sheets, a typed element that isn't one of the
    usual ones also asks for its search time. */
 const OTHER = "__other__";
+// One search row on a class card: element, judge's name and (where needed) number of hides.
 function searchRow(tab, copies, c, k, id, doc, details = false) {
   const cid = `${id}e${k}`;
   const fixed = fixedElementOf(tab);
@@ -4046,6 +4157,7 @@ function copyRow(tab, c, k, id, doc) {
   return el("div", { class: "copy" + cls }, parts);
 }
 
+// Move a class up or down in the document (switches from date order to the user's own order).
 function move(tab, d) {
   // Moving a class switches from date order to the user's own order, starting from the order shown.
   const shown = listedTabs();
@@ -4118,6 +4230,7 @@ function currentScore() {
 
 /* ---------- Preview ---------- */
 let pdfUrl = null, pdfTimer = 0;
+// Preview of the judging sheets: what will be printed, grouped by element, and any problems.
 function renderScorePreview() {
   const { sets, problems } = currentScore();
   const box = $("checks");
@@ -4152,6 +4265,7 @@ function renderScorePreview() {
 }
 /* Paper colours and one download per element, for printing each element on its own colour of paper. */
 const GROUP_ORDER = [...Object.keys(SCORE_SETTINGS.elements), "Sand + Water"];
+// Judging sheets are downloaded one file per element group, in the usual element order.
 const groupRank = g => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? GROUP_ORDER.length : i; };
 const groupsOf = sets => [...new Set(sets.map(s => s.group))].sort((a, b) => groupRank(a) - groupRank(b) || a.localeCompare(b));
 const pagesFor = sets => { const n = sets.reduce((a, s) => a + s.dogs.length, 0); return look.paper === "A5" ? n : Math.ceil(n / 2); };
@@ -4162,6 +4276,7 @@ function perClass(part) {
   part.forEach(s => m.set(s.className, (m.get(s.className) || 0) + s.dogs.length));
   return [...m].map(([c, n]) => `${c} ${n}`).join(" · ");
 }
+// The list of judging-sheet files, one per element, with a download button for each.
 function renderByElement(sets, problems) {
   const groups = groupsOf(sets);
   // Colour boxes: only rebuilt when the elements change, so typing isn't interrupted.
@@ -4185,6 +4300,7 @@ function renderByElement(sets, problems) {
   });
   $("byElement").hidden = groups.length < 2;
 }
+// Download the judging sheets for one element as a PDF.
 function downloadGroup(g) {
   if (!state || state.isExample) return;
   const doc = curDoc();
@@ -4201,6 +4317,7 @@ function downloadGroup(g) {
    One line per ticked class with something blank. Judges come from the searches shared by the
    Judges, Time stewards and Judging sheets pages. */
 let skipMissing = false;
+// Which ticked classes still lack a date, venue, Trial # or judge (checked before every download).
 function missingDetails() {
   if (!state || state.isExample) return [];
   return chosen().map(tab => {
@@ -4239,6 +4356,7 @@ function currentCert() {
 }
 /* Entries whose comments mention certificates, for the ticked classes, with boxes to change the names printed. */
 let certNamesKey = "";
+// Certificates: entrants' comments asking for a different name on their certificate, so the user can choose.
 function renderCertNames() {
   const doc = curDoc(), comments = (state && state.certComments) || {};
   const found = new Map();
@@ -4270,6 +4388,7 @@ function renderCertNames() {
         el("label", { class: "field" }, el("span", { text: "Dog on the certificate" }), el("input", { type: "text", value: own.dog || x.dog, maxlength: 60, autocomplete: "off", placeholder: x.dog, oninput: set("dog", x.dog) })))));
   });
 }
+// Preview of the certificates and any problems or warnings.
 function renderCertPreview() {
   const { groups, problems, warnings } = currentCert();
   renderCertNames();
@@ -4306,6 +4425,7 @@ function renderCertPreview() {
     }
   }, 350);
 }
+// Download one group of certificates as a PDF.
 function downloadCertGroup(key) {
   if (!state || state.isExample) return;
   const doc = curDoc();
@@ -4331,6 +4451,7 @@ $("certJudges").addEventListener("change", e => { look.certJudges = e.target.che
   renderPreview();
 }));
 
+// Preview of the chosen Word document as pages on screen (approximate page breaks).
 function renderPreview() {
   markDirty();
   const doc = curDoc();
@@ -4423,6 +4544,7 @@ function renderPreview() {
    (plenty for 55 mm wide in print), keeping its shape and, for a PNG, its see-through parts.
    Smaller files are kept as they are. Keeps the documents and the saved trial spreadsheet small. */
 const LOGO_MAX_PX = 900;
+// Shrink an uploaded logo so the documents stay small; the logo is always the same size, top left.
 async function shrinkLogo(file, type) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const url = URL.createObjectURL(file);
@@ -4485,11 +4607,13 @@ $("reactNote").textContent = LAYOUT.reactive.footerNote
 /* ---------- Organisation (saved for the results sheets) ---------- */
 const ORG_OWN = "__own";
 function orgIdNow() { return look.org ? look.org.id : ""; }
+// The host club shown on documents is the organisation chosen from the list.
 function setHostFromOrg(oldName) {
   // The host club is the organisation's name from the list (owner, Dec 2026), so it's never typed separately.
   const name = look.org ? look.org.name : "";
   look.host = name; $("host").value = name; $("certHost").value = name;
 }
+// Keep the organisation drop-down, Org Ref ID and Trial # checks in step.
 function syncOrg() {
   if (look.org) setHostFromOrg();
   const sel = $("org");
@@ -4585,20 +4709,24 @@ function ensureNaming(settings, name) {
 }
 /* Documents are named after the trial spreadsheet they were made from: "Nov 26 Callboards Version 04 (12 Nov).pdf". */
 const shortName = () => (state && state.settings && cleanShortName(state.settings.fileName)) || (state && state.isExample ? "Example" : defaultShortName());
+// File names for documents use the same name start and version as the trial spreadsheet.
 const docVersion = () => state && state.settings ? Number(state.settings.version) || 0 : 0;
 const docName = (what, ext) => fileNameFor(shortName(), what, docVersion(), ext);
 const docTitle = what => `${shortName()} ${what}`;
+// DOCS_TOOL: name and version recorded in Tool Settings when this page saves. Raise the version if the saved settings change.
 const DOCS_TOOL = { name: "Trial Documents", version: "3.4" };
 const DAMAGE_NOTE = "This file may have been changed by a program other than Excel. Some trial information could be missing or altered. Apple Numbers or Google Sheets are the most common causes.";
 const DOC_WORDS = { catalogue: "running order", callboard: "callboard", timekeeper: "time stewards' sheets", judge: "judges' sheets", scoresheet: "judging sheets", certificate: "certificates" };
 let dirty = false, quiet = false;
 
+// Something changed that needs saving: show the "not saved yet" reminder.
 function markDirty() {
   if (state && !state.isExample && $("detailCards")) refreshGaps();
   if (quiet || !state || state.isExample) return;
   dirty = true;
   renderSaveBar();
 }
+// The save-progress bar: shows whether there are unsaved changes.
 function renderSaveBar() {
   const real = state && !state.isExample && state.wb;
   $("saveProgress").disabled = !real;
@@ -4629,6 +4757,7 @@ function msgEl(m) {
   if (m.fix) { const f = document.createElement("p"); f.className = "fix"; const b = document.createElement("b"); b.textContent = "What to do: "; f.append(b, m.fix); li.append(f); }
   return li;
 }
+// Step-by-step help shown when a file looks like it was saved by Numbers or Google Sheets: use free Excel for the web.
 function excelHelp(box) {
   box.textContent = "";
   const p = t => { const e = document.createElement("p"); e.textContent = t; return e; };
@@ -4807,8 +4936,10 @@ function syncLookInputs() {
   if (look.logoUrl) { $("logoThumb").src = look.logoUrl; $("logoThumb").hidden = false; $("logoClear").hidden = false; $("logoPick").textContent = "Change logo…"; }
   else { $("logoThumb").hidden = true; $("logoClear").hidden = true; $("logoPick").textContent = "Choose logo…"; }
 }
+// Convert between bytes and base64 text (the logo is saved in Tool Settings as text).
 function bytesToB64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 function b64ToBytes(b64) { const bin = atob(b64), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+// Put one class's saved details back (date, venue, Trial #, which documents it's in, copies).
 function assignTab(t, s) {
   ["level", "date", "session", "venue", "trialNo", "spares"].forEach(k => { if (s[k] != null) t[k] = s[k]; });
   if (s.include) Object.keys(t.include).forEach(k => {
@@ -4821,6 +4952,8 @@ function assignTab(t, s) {
   if (Array.isArray(j) && j.length === 1 && scoreClass(t.cls) && !["text", "judge", "hides", "time"].some(k => String(j[0][k] || "").trim()))
     t.copies.judging = standardSearches(t.cls, []);
 }
+// Put everything saved in Tool Settings back on the page: look, organisation, logo, each class's details.
+// "orphans" are saved classes whose tab no longer exists (reported to the user).
 function applySaved(d) {
   const orphans = [];
   if (!d) { syncLookInputs(); return { orphans }; }
@@ -5040,6 +5173,7 @@ function fixNumbers() {
   return done;
 }
 
+// Remember a document was downloaded. After the catalogue, team numbers become fixed.
 function recordMade(docId, tabs) {
   downloadedDoc = true; downloadedDocs.add(docId);
   if (docId === "catalogue") {
@@ -5055,6 +5189,7 @@ function recordMade(docId, tabs) {
   markDirty();
 }
 
+// busy counts files so an older file still being read is ignored if a newer one is dropped. EXAMPLE_HOST: made-up club name.
 let busy = 0;
 const EXAMPLE_HOST = "Example Scent Dog Club Inc";
 async function handleFile(file) {
@@ -5087,6 +5222,7 @@ const drop = $("drop");
 drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
 drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
 
+// Save a file to the Downloads folder.
 function save(blob, filename) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = filename; a.click();

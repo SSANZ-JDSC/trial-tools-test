@@ -1,3 +1,58 @@
+<!--
+  ============================================================================
+  SSANZ TRIAL TOOL: TRIAL LISTS (step 3; source file)
+  ============================================================================
+  WHAT THIS PAGE DOES
+    Starts and then manages the TRIAL SPREADSHEET, the one growing Excel file
+    that steps 3 to 5 all work on.
+
+    First drop (an entries download):
+      - Sheet 1 (the website download) is kept exactly as downloaded and locked.
+      - A "Master List" tab is made: one row per entry, with an Entry ID (E001...)
+        and a Status column. All changes to entries are made here, by the tool.
+      - One tab per trial (NWAdv1, BHNovS1 ...) in random running order.
+      - A "Tool Settings" tab stores the tools' settings (users must not edit it).
+      - Before the trial tabs are made, the user checks handler numbers and is
+        asked whether to align Buried Hides Sand and Water running orders.
+
+    Later drops (the trial spreadsheet) offer "Choose what to do":
+      - Update trial tabs     apply Master List changes to the trial tabs
+      - Ballot a trial        for oversubscribed trials (SSANZ regs 14.5)
+      - Change running order  move teams, link Sand/Water, team numbers,
+                              rotate, break lines, split a Nosework trial into parts
+      - Make changes          new entries, withdrawals, scratching, moving
+                              trials, corrections (a closed system: no editing in Excel)
+
+  HOW THE FILE IS LAID OUT
+    1. Styles.  2. The visible page: step 1 drop, warning panels, step 2 "Choose
+       what to do", step 3 "Do it" (one panel per job), step 4 check, step 5 save, Help.
+    3. ExcelJS and PapaParse libraries.  4. The script:
+         a. HANDOVER (shared with the other tools)
+         b. THE LOGIC (no spreadsheet library; can be tested on its own):
+            settings, reactivity, shuffling, phone numbers, fingerprints,
+            Sheet 1 copy, start, handler checks, update plan, audit,
+            running order and team numbers, NW split, ballots, file names, Tool Settings
+         c. THE PAGE: reading cells, messages, steps, writing the working file,
+            start, resume, ballots, running order, make changes, preview, file drop
+
+  IMPORTANT
+    - SOURCE file: the live page is trial-lists.html, made by build/build-toolkit.py.
+      Edit this file and rebuild; never edit trial-lists.html by hand.
+    - Blocks marked "keep the same as ..." are copied in other tools. Change all
+      copies together, or files saved by one tool won't be read by another.
+    - The Tool Settings tab is checked with a fingerprint. If it is edited by hand
+      the tools refuse to trust it. Never edit that tab directly.
+    - Everything happens in the user's browser. Nothing is uploaded or stored.
+
+  COMMON CHANGES
+    - Version shown in saved files:  TOOL (top of the logic section)
+    - Columns on the trial tabs:     TRIAL_HEADERS (also check Trial Documents)
+    - Sheet 1 password / note:       SHEET1_PASSWORD, SHEET1_NOTE
+    - Reactive wording detected:     reactivity()
+    - Ballot rules:                  ballotClass(), ballotPlan(), STEWARD_DEFINITION
+    - Words on the page:             the HTML below
+  ============================================================================
+-->
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,6 +62,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- Page styles. Colours are variables in ":root" (light) and repeated for dark mode. -->
 <style>
 :root {
   --bg: #f5f6f2;
@@ -296,6 +352,7 @@ button.linkish.danger { color: var(--stop); }
 </head>
 <body>
 
+<!-- ===== VISIBLE PAGE STARTS HERE ===== -->
 <div class="wrap">
   <header>
     <p class="eyebrow">SSANZ Trial Tool</p>
@@ -303,6 +360,7 @@ button.linkish.danger { color: var(--stop); }
     <p class="lede">Use this page to make a separate tab for each trial, in random order. Come back to it for new entries, withdrawals, making changes to the running order, or a ballot.</p>
   </header>
 
+  <!-- The five step bubbles across the top, updated by syncSteps() in the script. -->
   <ol class="steps" id="steps" aria-label="Steps on this page" style="--n: 5">
     <li data-step="1"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="num">Step 1</span><span class="what">Drop in your file</span></li>
     <li data-step="2"><span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="num">Step 2</span><span class="what">Choose what to do</span></li>
@@ -312,6 +370,7 @@ button.linkish.danger { color: var(--stop); }
   </ol>
   <p class="legend"><span><i class="y"></i>Yellow boxes: you do something</span><span><i class="w"></i>White boxes: outputs to check</span></p>
 
+  <!-- STEP 1: drop in the entries download (first time) or the trial spreadsheet (every time after). -->
   <section class="stepcard" id="step1">
     <div class="stephead"><span class="badge">1</span><div><h2>Drop in your file</h2><p class="hint" id="hint1">To start, use the trial entries download from the SSANZ website (Excel .xlsx or .csv). After that, always use your trial spreadsheet: the highest version, named like “Nov 26 Trial Data Version 04”. Drag the file onto the box below, or click the box to find it.</p></div></div>
     <div class="stepbody">
@@ -325,6 +384,7 @@ button.linkish.danger { color: var(--stop); }
         </label>
       </div>
       <p class="status" id="status" hidden></p>
+  <!-- STOP panel: the file can't be used yet; lists each problem and how to fix it. -->
   <section class="panel stop" id="stop" hidden aria-live="polite">
     <h2 id="stopTitle">This file can't be used yet</h2>
     <ul class="msgs" id="stopList"></ul>
@@ -333,6 +393,7 @@ button.linkish.danger { color: var(--stop); }
     <div class="actions" id="stopActions"></div>
   </section>
       <div class="act" id="pickerBox" hidden><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+  <!-- Shown when several tabs look like an entries download: the user picks one. -->
   <section class="panel" id="picker" hidden aria-live="polite">
     <h2>Which tab is the entries download?</h2>
     <p class="note" id="pickerNote">More than one tab looks like an entries list.</p>
@@ -342,6 +403,7 @@ button.linkish.danger { color: var(--stop); }
     </div>
   </section>
 
+  <!-- STEP 2: "Choose what to do" (only for a trial spreadsheet that has been through this tool before). -->
   <section class="stepcard locked" id="step2">
     <div class="stephead"><span class="badge">2</span><div><h2>Choose what to do</h2></div></div>
     <p class="waiting">Do step 1 first.</p>
@@ -380,12 +442,14 @@ button.linkish.danger { color: var(--stop); }
     </div>
   </section>
 
+  <!-- STEP 3: "Do it". Exactly one of the panels below is shown, for the job chosen in step 2. -->
   <section class="stepcard locked" id="step3">
     <div class="stephead"><span class="badge">3</span><div><h2 id="step3Title">Do it</h2></div></div>
     <p class="waiting">Do step 2 first.</p>
     <p class="donemsg" id="done3"></p>
     <div class="stepbody">
       <div class="act"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
+  <!-- First drop: check handler numbers (e.g. new handler with no number) before the trial tabs are made. -->
   <section class="panel" id="handlerStart" hidden aria-live="polite">
     <h2>Check the handlers first</h2>
     <p class="note" id="handlerStartFile"></p>
@@ -394,6 +458,7 @@ button.linkish.danger { color: var(--stop); }
       <button class="primary" type="button" id="handlerGo" disabled>Make the trial spreadsheet</button>
     </div>
   </section>
+  <!-- First drop: the Yes/No question about aligning Buried Hides Sand and Water running orders. -->
   <section class="panel" id="alignStart" hidden aria-live="polite">
     <h2>Buried Hides: would you like to align Sand and Water running orders?</h2>
     <p class="note" id="alignStartFile"></p>
@@ -409,6 +474,7 @@ button.linkish.danger { color: var(--stop); }
       <button class="primary" type="button" id="alignNo">No</button>
     </div>
   </section>
+  <!-- JOB: Update trial tabs. Lists what will change, asks about any changes made by hand, then applies the Master List. -->
   <section class="panel" id="update" hidden aria-live="polite">
     <h2>Update trial tabs</h2>
     <p class="resumed" id="resumed"></p>
@@ -440,6 +506,7 @@ button.linkish.danger { color: var(--stop); }
       <button type="button" id="updateBack">Choose a different job</button>
     </div>
   </section>
+  <!-- JOB: Ballot a trial. Pick the trial and maximum places, tick judges and stewards, draw. -->
   <section class="panel" id="ballot" hidden aria-live="polite">
     <h2>Ballot a trial</h2>
     <p class="note">For a trial with more entries than places, after entries have closed. The ballot follows the SSANZ regulations and is saved in your trial spreadsheet. Once drawn it can't be redrawn.</p>
@@ -483,6 +550,7 @@ button.linkish.danger { color: var(--stop); }
       </div>
     </div>
   </section>
+  <!-- JOB: Change the running order. Move teams, link Sand/Water, numbering, rotate, break lines, split into parts. -->
   <section class="panel" id="order" hidden>
     <h2>Change the running order</h2>
     <ol class="ohow">
@@ -562,6 +630,7 @@ button.linkish.danger { color: var(--stop); }
       <button type="button" id="orderBack">Go back</button>
     </div>
   </section>
+  <!-- JOB: Make changes. Find an entry, choose the change, queue it, then save (written to the Master List, highlighted). -->
   <section class="panel" id="changes" hidden>
     <h2>Make changes</h2>
     <p class="note">Click an entry below to change it, or search for it. Use <b>+ Add an entry</b> for a new one. When you choose <b>Save all changes</b>, the changes go on the <b>Master List</b>, highlighted yellow, and straight on to the trial tabs.</p>
@@ -591,6 +660,7 @@ button.linkish.danger { color: var(--stop); }
     </div>
   </section>
 
+  <!-- STEP 4: check the lists. The preview below has one tab button per trial. -->
   <section class="stepcard locked" id="step4">
     <div class="stephead"><span class="badge">4</span><div><h2>Check the lists</h2><p class="hint">Look through each trial tab before you save.</p></div></div>
     <p class="waiting">Do step 3 first.</p>
@@ -629,6 +699,7 @@ button.linkish.danger { color: var(--stop); }
     </div>
   </section>
 
+  <!-- STEP 5: file-name box and save buttons (Downloads, or continue to Trial Documents). -->
   <section class="stepcard locked" id="step5">
     <div class="stephead"><span class="badge">5</span><div><h2>Save your file</h2><p class="hint">Choose what to do next. Your file is saved to your Downloads folder.</p></div></div>
     <p class="waiting">Do step 3 first.</p>
@@ -650,6 +721,7 @@ button.linkish.danger { color: var(--stop); }
     </div>
   </section>
 
+  <!-- HELP: plain-language notes for users. -->
   <section class="help">
     <h3>Help</h3>
     <details>
@@ -708,6 +780,7 @@ button.linkish.danger { color: var(--stop); }
   </section>
 </div>
 
+<!-- Libraries, pinned to exact versions: ExcelJS reads and writes .xlsx, PapaParse reads .csv. Change versions in every tool at once. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
@@ -719,9 +792,12 @@ button.linkish.danger { color: var(--stop); }
    once. It's never sent anywhere and other tabs can't see it. Anything left over (for example if the
    next page didn't load) is deleted when the tab is closed, or when one of these tools next opens in it. */
 const HANDOVER = (() => {
+  // KEY: the one storage slot used for the hand-over. MAX_AGE_MS: anything older than 5 minutes is thrown away unread.
+  // PAGES: short name -> [page file, name shown to the user]. Add a line here if a new step is added.
   const KEY = "ssanzTrialToolsHandover", MAX_AGE_MS = 5 * 60 * 1000;
   const PAGES = { payments: ["payment-split.html", "Payment Split"], emails: ["email-list.html", "Email List"], lists: ["trial-lists.html", "Trial Lists"], documents: ["trial-documents.html", "Trial Documents"], results: ["results-sheets.html", "Results Sheets"] };
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  // The spreadsheet is stored as text (base64), because the storage only holds text. These helpers convert to and from text.
   const toB64 = buf => {
     const u = new Uint8Array(buf); let s = "";
     for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
@@ -800,6 +876,11 @@ function excelSafe(wb) {
 /* =========================================================================
    Trial Lists: the logic (no spreadsheet library needed, so it can be tested on its own)
    ========================================================================= */
+// TOOL: name and version recorded in Tool Settings each time this page saves (so later tools know what made the file).
+// Raise the version number when the way the file is written changes.
+// MASTER / SETTINGS_TAB: tab names. Changing them would stop older trial files being recognised.
+// TRIAL_HEADERS: the columns on each trial tab, in order. The older header lists below let files from earlier
+// versions of the tool still be read: don't delete them.
 const TOOL = { name: "Trial Lists", version: "5.12" };
 const MASTER = "Master List";
 const SETTINGS_TAB = "Tool Settings";
@@ -815,6 +896,7 @@ const OLD_HEADERS = ["Handler", "Dog Pet Name", "Dog Breed", "Comments"];       
 const TRIAL_RE = /^[A-Za-z]+[1-9]$/;
 const SKIP_TABS = new Set(["paid", "part paid", "not paid", "emails", MASTER.toLowerCase(), SETTINGS_TAB.toLowerCase()]);
 const SETTINGS_NOTE = "Used by the SSANZ Trial Tool. Please don't edit or delete this tab.";
+// Settings are stored as text split over several cells, because one Excel cell holds at most 32,767 characters.
 const CHUNK = 30000;   // characters of settings per cell (Excel's limit is 32,767)
 /* Sheet 1 is locked with this password (Review → Unprotect Sheet asks for it). It keeps people from typing on
    Sheet 1 by accident; it isn't security, and anyone who can read this page can see it. */
@@ -848,6 +930,7 @@ function shuffle(arr, rand = randomInt) {
   for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// isBlank: nothing but spaces. norm: spaces tidied. lower: tidied and lower case (for matching ignoring capitals).
 const isBlank = v => String(v ?? "").trim() === "";
 
 /* Phone numbers in international form with no spaces: 021 792 551 → +6421792551.
@@ -878,6 +961,7 @@ function fingerprint(str) {
 }
 /* Fingerprint of a whole tab's values. Numbers are written the same way however a program saved them. */
 const sameValue = v => { const s = norm(v); return /^-?\d+(\.\d+)?$/.test(s) ? String(Number(s)) : s; };
+// Used to tell whether Sheet 1 has been changed since the tool last saved.
 function rowsFingerprint(rows) {
   const lines = rows.map(r => (r || []).map(sameValue).join("\t").replace(/\t+$/, "")).filter(Boolean);
   return fingerprint(lines.join("\n"));
@@ -931,6 +1015,7 @@ function sheet1Problem(copy, fp, nowRows) {
 
 /* Entry IDs: E + the row number on Sheet 1 (row 14 → E014); new entries L001, L002… */
 const entryId = rowNumber => "E" + String(rowNumber).padStart(3, "0");
+// Entry IDs: E001, E002 ... for entries in the original download; L001, L002 ... for new entries added later.
 const lateId = n => "L" + String(n).padStart(3, "0");
 const ID_RE = /^[EL]\d{3,}$/;
 
@@ -946,6 +1031,7 @@ function columns(header) {
     trials: (header || []).map((x, i) => ({ name: norm(x), i })).filter(c => TRIAL_RE.test(c.name)),
   };
 }
+// Does this tab look like an entries download? It needs Handler and Dog Pet Name columns and at least one trial column.
 function looksLikeEntries(rows) {
   const c = columns(rows[0]);
   return c.handler >= 0 && c.pet >= 0 && c.trials.length > 0;
@@ -1051,6 +1137,8 @@ function doubles(tabs) {
    different dog still counts. Trials of the same level (NWAdv1 and NWAdv2) are left out, as are the trial's
    own copies. Returns Map tab name → for each row, [{ trial, place, of }] in tab order. */
 const levelOf = T => norm(T).replace(/[1-9]$/, "").toLowerCase();
+// For each handler, where else they are entered and their place there (shown in the running-order mover and preview,
+// because some trials run several levels at the same time).
 function alsoIn(tabs) {
   const main = new Map();
   tabs.filter(t => t.trial).forEach(t => { const k = t.trial.toLowerCase(); if (!main.has(k) || t.name.toLowerCase() === k) main.set(k, t); });
@@ -1081,6 +1169,8 @@ const alsoText = x => `${x.trial} #${x.place} of ${x.of}`;
    New entries (L…) have no Sheet 1 row to compare with, so only the website notes are checked for them. */
 const EDIT_NAME_RE = /edited\s+handler\b(?!\s+(?:ssanz\s+)?(?:number|no\b|id\b))/i;
 const EDIT_NO_RE = /edited\s+handler\s+(?:ssanz\s+)?(?:number|no\b|id\b)/i;
+// handlerChecks: finds handlers with no Handler Number, or one number used for two different names (or the reverse),
+// so the user can fix them before the trial tabs are made.
 const handlerKey = values => lower(values[1]) + "|" + lower(values[0]);
 function handlerChecks(entries, c, sheet1Rows, ok = {}) {
   if (!c || c.handlerNo < 0 || c.handler < 0) return [];
@@ -1270,6 +1360,7 @@ function who(id, values = []) {
   const names = [values[1], values[3]].map(norm).filter(Boolean).join(" & ");
   return id ? (names ? `${id} (${names})` : id) : names || "an unnamed row";
 }
+// list(["a","b","c"]) -> "a, b and c", for messages.
 const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 
 /* ---------- Snapshot and audit ----------
@@ -1281,6 +1372,8 @@ const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and 
    the same entrants as the trial's main tab: a dog missing from, or extra on, some of them counts as
    a change and is asked about too. */
 const isTrialTab = t => !t.unusable && !!t.trial;
+// snapshot: records which trials each entry is in and the order of each trial tab, saved in Tool Settings.
+// audit (below) compares the file with the snapshot to spot changes made by hand outside the tool.
 const isMainTab = t => isTrialTab(t) && t.name.toLowerCase() === t.trial.toLowerCase();
 function snapshot(entries, tabs) {
   const byTrial = {};
@@ -1649,10 +1742,12 @@ function mulberry32(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+// A random starting number for the ballot draw. It is saved, so the same draw can be shown again and checked.
 function newSeed() {
   if (typeof crypto !== "undefined" && crypto.getRandomValues) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0]; }
   return Math.floor(Math.random() * 4294967296);
 }
+// qualCount: the number of qualifying certificates from the "... Qual@export" column (used to order the ballot).
 const qualCount = v => { const s = norm(v); return /^\d+(\.0+)?$/.test(s) ? Number(s) : NaN; };
 /* "Judge", "Steward", "Fewer than 2 qualifiers", "Drawn", "New entry". */
 function groupLabel(g, min, tick = {}) {
@@ -1825,6 +1920,8 @@ if (typeof module !== "undefined") {
 
 if (typeof module === "undefined") {
 const $ = id => document.getElementById(id);
+// Highlight colours used on the spreadsheet: LATE_FILL marks rows and cells changed by the tool (pale yellow),
+// HEAD_FILL is the heading row. ARGB colour codes: "FF" then the usual 6-digit colour.
 let current = null;   // { wb, baseName, settings, ... } for the file being worked on
 const LATE_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
 const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE7ECE8" } };
@@ -1849,6 +1946,7 @@ function plainValue(cell) {
   if (typeof v === "object" && !(v instanceof Date)) return cellText(cell);
   return v;
 }
+// A whole tab as a simple grid of text: rows[0] is row 1 (the headings).
 function sheetRows(ws) {
   const rows = [];
   ws.eachRow({ includeEmpty: true }, (row, n) => {
@@ -1911,6 +2009,7 @@ function splitMsg(err) {
   const [text, fix] = String(err && err.message || err).split("|");
   return { type: "stop", text, fix: fix || "" };
 }
+// One message in a list: type is "stop" (must fix), "warn" (check) or "info". "fix" says what to do.
 function msgEl(m) {
   const li = document.createElement("li");
   li.className = "msg " + m.type;
@@ -1922,6 +2021,7 @@ function msgEl(m) {
   if (m.fix) { const f = document.createElement("p"); f.className = "fix"; const b = document.createElement("b"); b.textContent = "What to do: "; f.append(b, m.fix); li.append(f); }
   return li;
 }
+// Step-by-step help shown when a file looks like it was saved by Numbers or Google Sheets: use free Excel for the web.
 function excelHelp(box) {
   box.innerHTML = "";
   const p = t => { const e = document.createElement("p"); e.textContent = t; return e; };
@@ -1977,6 +2077,7 @@ function showStop(title, msgs, opts = {}) {
    which panel is open, so the existing code that opens and closes panels drives the steps too. */
 let resultIsExample = true, savedOnce = false, jobMode = null, chosenJob = "", chosenKey = "", lastPhase = 0;
 let handed = null, fileNow = null; // handed: { file, from } after a hand-over; fileNow: { name, carried, showDrop }
+// The job panels in step 3 and the names shown for them. syncSteps() works out which step the user is on.
 const JOBS = { handlerStart: "Check the handlers", alignStart: "Align Sand and Water?", update: "Update the trial tabs", ballot: "Ballot a trial", order: "Change a running order", changes: "Make changes" };
 function syncSteps() {
   const vis = id => !$(id).hidden;
@@ -2039,6 +2140,7 @@ let syncQueued = false;
 new MutationObserver(() => { if (!syncQueued) { syncQueued = true; requestAnimationFrame(() => { syncQueued = false; syncSteps(); }); } })
   .observe(document.querySelector(".wrap"), { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 
+// Hide every panel in step 3 before showing the one needed.
 function hideAll() { ["stop", "picker", "update", "ballot", "order", "changes", "handlerStart", "alignStart", "jobs"].forEach(id => $(id).hidden = true); showStatus(""); }
 function showStatus(msg) { const s = $("status"); s.textContent = msg; s.hidden = !msg; }
 
@@ -2062,6 +2164,7 @@ function masterRules(ws) {
     ws.getCell(r, statusCol).dataValidation = { type: "list", allowBlank: true, formulae: ['"Withdrawn"'], showErrorMessage: false };
   }
 }
+// Write the Master List tab: Entry ID and Status first, then every column from Sheet 1. Green tab colour.
 function writeMaster(wb, sourceWs, master) {
   const ws = wb.addWorksheet(MASTER, { properties: { tabColor: { argb: "FF2F6B4F" } } });
   const srcCols = master.header.length - 2;
@@ -2084,6 +2187,7 @@ function writeMaster(wb, sourceWs, master) {
   masterRules(ws);
   return ws;
 }
+// Bold, shaded heading row.
 function styleHead(ws) {
   const row = ws.getRow(1);
   row.eachCell(c => { c.font = { bold: true }; c.fill = HEAD_FILL; });
@@ -2113,6 +2217,7 @@ function writeTrialRows(ws, rows, headers = TRIAL_HEADERS) {
     c.font = { ...(c.font || {}), bold: true };
   });
 }
+// Make an empty trial tab with the standard column widths and a frozen heading row.
 function newTrialTab(wb, name) {
   const ws = wb.addWorksheet(name);
   ws.columns = [{ width: 10 }, { width: 16 }, { width: 24 }, { width: 15 }, { width: 10 }, { width: 18 }, { width: 28 }, { width: 12 }];
@@ -2157,6 +2262,7 @@ function writeMasterEdits(ws, read, edits) {
     for (let k = 1; k <= width; k++) ws.getCell(last, k).fill = LATE_FILL;
   });
 }
+// Write the Tool Settings tab: settings as text split over cells, plus the check value (fingerprint).
 async function writeSettings(wb, settings) {
   settings.savedAt = stamp();
   const old = wb.getWorksheet(SETTINGS_TAB);
@@ -2179,11 +2285,13 @@ async function writeSettings(wb, settings) {
    Changes go through Make changes and Change running order. Colouring and column widths are still allowed.
    Review → Unprotect Sheet opens one; anything changed there is still found and asked about on the next drop. */
 const TRIAL_TAB_LOCK = { selectLockedCells: true, selectUnlockedCells: true, formatCells: true, formatColumns: true, formatRows: true };
+// Lock the trial tabs (no password) so users can't type on them by accident; formatting is still allowed.
 async function lockTrialTabs(wb, settings) {
   for (const ws of trialCandidates(wb, settings)) {
     try { await ws.protect("", TRIAL_TAB_LOCK); } catch (err) { /* left unlocked: the checks on the next drop still apply */ }
   }
 }
+// step(): one line of the history kept in Tool Settings ("Trial Lists 5.12: updated trial tabs (date)").
 const step = what => ({ tool: TOOL.name, version: TOOL.version, what, at: stamp() });
 /* Files saved before file names had versions: take the name and version from the file's own name if it has them. */
 function ensureNaming(settings, name) {
@@ -2195,6 +2303,7 @@ function ensureNaming(settings, name) {
 // The start of the file names is chosen once, before the trial spreadsheet is first downloaded. After that it's
 // saved in Tool Settings and every tool uses it, so it's shown but can't be changed.
 const nameIsSet = () => Number(current.settings.version) > 0;
+// The "Start of the file name" box. It's asked for only once per trial; later saves reuse it.
 function renderNameBox(show) {
   $("nameBox").hidden = !show;
   if (!show) return;
@@ -2423,6 +2532,7 @@ async function resume(wb, baseName, fileLabel, opts = {}) {
   renderUpdate();
 }
 
+// Draw the Update trial tabs panel: what will change, questions about hand edits, waitlists, and the Update button.
 function renderUpdate() {
   const { settings, read, tabs } = current;
   hideAll();
@@ -2458,6 +2568,7 @@ function renderUpdate() {
   if (!needs) msgs.forEach(m => $("jobsMsgs").append(msgEl(m)));
   if (needs) $("update").hidden = false; else $("jobs").hidden = false;
 }
+// Show step 2, "Choose what to do".
 function showJobs() {
   if (!current || !current.read) return;
   current.forceUpdate = false;
@@ -2504,6 +2615,7 @@ function canAutoUpdate() {
   const stops = [...read.problems, ...tabs.flatMap(tb => tb.problems), ...check.problems].some(m => m.type === "stop");
   return !stops && !check.questions.length && !(current.handlers || []).length && waitProblems().length === 0;
 }
+// Enable the Update button only when every question has an acceptable answer.
 function refreshUpdateButton() {
   const { questions } = current.check, answers = current.answers;
   const stop = questions.some(q => answers[q.key] === "no" && q.no === "stop");
@@ -2513,6 +2625,7 @@ function refreshUpdateButton() {
   $("doUpdate").disabled = stop || open > 0 || wait > 0 || hOpen > 0;
   $("doUpdate").title = stop ? "Check the file first (see above)" : hOpen ? `Answer the ${hOpen} handler ${hOpen === 1 ? "question" : "questions"} above first` : open ? `Answer the ${open} ${open === 1 ? "question" : "questions"} above first` : wait ? "Sort out the waitlist messages above first" : "";
 }
+// One row per trial tab: keep its current running order, or give it a new random order when updating.
 function renderChoices() {
   const box = $("choices");
   box.textContent = "";
@@ -2637,6 +2750,7 @@ function pendingChanges() {
   return current.check.questions.length > 0 || (current.handlers || []).length > 0 || read.late.length > 0 || waitReviews().some(w => w.review.removed.length || w.review.late.length)
     || plan.tabs.some(t => t.mode === "new" || t.removed.length || t.added.length || t.changed);
 }
+// Open the Ballot a trial panel. A ballot can't be run while there are changes not yet applied to the trial tabs.
 function openBallot() {
   const pending = pendingChanges();
   current.ballot = { trial: "", max: "", ticks: {}, by: "", pending };
@@ -2646,10 +2760,12 @@ function openBallot() {
   $("ballot").hidden = false;
   ($("ballotTrial").hidden ? $("ballotBack") : $("ballotTrial")).focus();
 }
+// Work out the ballot for the current choices (with a seed, the actual draw; without, a preview of the groups).
 function ballotNow(withSeed) {
   const B = current.ballot;
   return ballotPlan(current.read.entries, B.trial, current.masterHeader, { max: B.max, ticks: B.ticks, seed: withSeed });
 }
+// Draw the ballot panel: trial, maximum places, judge/steward ticks, the ranked list and the waitlist.
 function renderBallot() {
   const B = current.ballot;
   $("ballotDef").textContent = `“${STEWARD_DEFINITION}”`;
@@ -2739,9 +2855,11 @@ $("ballotYes").addEventListener("click", async () => {
 function waitReviews() {
   return ballotsOf(current.settings).map(b => ({ b, review: ballotReview(current.read.entries, b) }));
 }
+// Problems with waitlists after changes (e.g. a freed place in a balloted trial should go to the top of the waitlist).
 function waitProblems() {
   return waitReviews().flatMap(({ b, review }) => [...review.problems, ...ballotDecisions(review, current.ballotChoices[b.trial] || {}, current.ballotMax[b.trial] ?? b.max).problems]);
 }
+// Show each balloted trial's waitlist in the Update panel, with the choice to offer freed places.
 function renderWaitlists() {
   const box = $("waitlists");
   box.textContent = "";
@@ -2928,12 +3046,16 @@ function orderRows(ws) {
   });
   return out;
 }
+/* Running order helpers. Each tab's order is a list of keys: numbers are team rows, text keys are break lines.
+   teamKeys: just the teams. idsOf: their Entry IDs. numsOf: their team numbers. orderSig: a snapshot of the order,
+   used to tell whether anything has changed since the panel was opened. */
 const isBrk = k => typeof k === "string";
 const teamKeys = o => o.order.filter(k => !isBrk(k));
 const idsOf = o => teamKeys(o).map(k => o.rows.get(k).id);
 const numsOf = o => teamNumbers(idsOf(o), o.ts);
 const orderSig = o => JSON.stringify([o.order.map(k => isBrk(k) ? "b:" + o.brk.get(k) : k), o.ts]);
 const cloneTs = ts => JSON.parse(JSON.stringify(ts || {}));
+// Open the running-order panel: read every trial tab's current order, numbering, links and break lines.
 function openOrder() {
   const { wb, settings, read, tabs } = current;
   const pending = pendingChanges();
@@ -2981,6 +3103,7 @@ function openOrder() {
   (pending ? $("orderBack") : $("orderTab")).focus();
 }
 const orderChanged = o => orderSig(o) !== o.startSig;
+// The trial drop-down: each option shows the team count and whether it has unsaved changes.
 function renderOrderTabs() {
   [...$("orderTab").options].forEach(op => {
     const o = current.orders[op.value], n = teamKeys(o).length;
@@ -2988,6 +3111,7 @@ function renderOrderTabs() {
   });
   $("orderTab").value = current.orderTab;
 }
+// Enable Save only when at least one tab's order has changed.
 function refreshOrderSave() {
   const any = Object.values(current.orders || {}).some(orderChanged);
   $("orderSave").disabled = !any;
@@ -3001,6 +3125,7 @@ function alsoCell(list) {
 }
 /* The linked tab of the one shown, if it has a tab here (linked or not). */
 const orderPartner = name => partnerName(name, Object.keys(current.orders || {}));
+// Buried Hides only: the Sand/Water link controls for the chosen trial.
 function renderLink() {
   const T = current.orderTab, o = current.orders[T], P = orderPartner(T);
   $("oLink").hidden = !P;
@@ -3016,6 +3141,7 @@ function renderLink() {
   $("oLinkOff").hidden = !off;
   $("oLinkOff").textContent = off ? `${T} no longer matches ${P}. That's fine if you meant it. To put the teams entered in both back in ${P}'s order, choose Match this tab to ${P}.` : "";
 }
+// Note explaining how team numbers work for the chosen trial (linked pair, part of a split trial, or on its own).
 function renderNumHint() {
   const o = current.orders[current.orderTab];
   $("oNumHint").textContent = o.ts.partOf
@@ -3026,6 +3152,7 @@ function renderNumHint() {
     : `Numbers follow the order: the top team is ${firstNumber(o.ts)}, the next ${firstNumber(o.ts) + 1}, and so on.`;
   if (document.activeElement !== $("oFirst")) $("oFirst").value = String(firstNumber(o.ts));
 }
+// Draw the chosen trial's running order: number, team, places in other trials, and break lines. "flash" highlights rows just moved.
 function renderOrder(flash = new Set()) {
   const o = current.orders[current.orderTab];
   // Places in the other trials as they stand now, including moves not saved yet.
@@ -3086,6 +3213,7 @@ function pickedPlaces(o) {
   o.order.forEach(k => { if (isBrk(k)) { if (o.picked.has(k)) out.breaks++; } else { i++; if (o.picked.has(k)) out.places.push(i); } });
   return out;
 }
+// The line saying which teams are selected, or what was just done.
 function renderOrderSel(msg) {
   const o = current.orders[current.orderTab], el = $("orderSel");
   el.textContent = "";
@@ -3098,6 +3226,7 @@ function renderOrderSel(msg) {
   const b = document.createElement("b"); b.textContent = `${parts.join(" and ")} selected`;
   el.append(b, places.length ? ` (place${places.length === 1 ? "" : "s"} ${list(places.map(String))}).` : ".");
 }
+// Select teams: a click replaces the selection; Shift-click selects a range.
 function pickRow(k, how) {
   const o = current.orders[current.orderTab];
   if (how === "range" && o.last != null && o.order.includes(o.last)) {
@@ -3115,6 +3244,7 @@ function pickRow(k, how) {
 function pushUndo(o, names = [current.orderTab]) {
   o.undo.push(Object.fromEntries(names.map(n => { const x = current.orders[n]; return [n, { order: x.order.slice(), moved: new Set(x.moved), ts: cloneTs(x.ts), brk: new Map(x.brk) }]; })));
 }
+// Redraw everything after a move, and say what happened.
 function afterChange(msg, flash = new Set()) {
   renderOrder(flash); renderOrderTabs(); refreshOrderSave();
   if (msg) renderOrderSel(msg);
@@ -3126,6 +3256,7 @@ function placeIndex(o, n) {
   for (let i = 0; i < rest.length; i++) { if (teams === n - 1) return i; if (!isBrk(rest[i])) teams++; }
   return rest.length;
 }
+// Move the selected teams: to top, to bottom, up, down, or to a given place. Teams sent to top/bottom are then unselected.
 function doMove(how) {
   const o = current.orders[current.orderTab];
   if (!o.picked.size) return;
@@ -3177,6 +3308,7 @@ function numberPair(S, W, first) {
   [s, w].forEach(x => { x.ts.first = first; x.ts.nums = Object.fromEntries(idsOf(x).map(id => [id, nums[id]])); });
 }
 const pairOf = T => { const P = orderPartner(T); return isFirstOfPair(T) ? [T, P] : [P, T]; };
+// Buried Hides: put the linked trial (Sand or Water) into the same order as this one.
 function matchTab() {
   const T = current.orderTab, P = orderPartner(T);
   if (!P) return;
@@ -3242,6 +3374,7 @@ $("oBrkAdd").addEventListener("click", () => {
   o.order = withBreaks(teamKeys(o), [...breakPlaces(o.order, isBrk), { after, key: k }]);
   afterChange(`Break line added after place ${after}: “${text}”.`, new Set([k]));
 });
+// Delete a break line (e.g. "Judge's Break (15 minutes)").
 function removeBreak(k) {
   const o = current.orders[current.orderTab];
   pushUndo(o);
@@ -3258,6 +3391,7 @@ function syncPartsFrom(main) {
   freezeNums(m);
   partsOf(main).forEach(n => { const x = current.orders[n]; x.ts.nums = { ...m.ts.nums }; if (m.ts.first) x.ts.first = m.ts.first; else delete x.ts.first; });
 }
+// Nosework: the controls for splitting a trial into element parts (NWAdv1-a, NWAdv1-b ...).
 function renderSplit() {
   const T = current.orderTab, o = current.orders[T], main = o.ts.partOf || T, parts = partsOf(main);
   const can = canSplit(T, o.trial) && !parts.length && teamKeys(o).length > 0;
@@ -3350,6 +3484,7 @@ $("oUndo").addEventListener("click", () => {
   afterChange("Last change undone.");
 });
 function rand32(n) { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; }
+// Re-draw the order at random (a linked Sand/Water pair is re-drawn together).
 $("oShuffle").addEventListener("click", () => {
   const T = current.orderTab, o = current.orders[T], P = o.ts.link && current.orders[o.ts.link] ? o.ts.link : "";
   if (P) {
@@ -3411,6 +3546,7 @@ function permuteRows(ws, order) {
     }
   }
 }
+// Write the new running orders to the trial tabs (rows move whole, with formatting), record them in Tool Settings, save.
 async function saveOrder() {
   const { wb, settings, read } = current;
   const now = stamp(), lines = [], names = [];
@@ -3523,6 +3659,7 @@ function changeProblems(c, row, before, conf = {}) {
 /* Changes waiting on the update page that would be lost if the Master List were re-read now. */
 const changesBlocked = () => current.check.questions.length > 0 || (current.handlers || []).length > 0;
 
+// Open the Make changes panel.
 function openChanges(opts = {}) {
   const { read, masterWs } = current;
   if (!current.chg) {
@@ -3544,6 +3681,7 @@ function openChanges(opts = {}) {
 }
 /* The Master List row as it would be saved (draft, or as it is). i: index into base (0 = heading). */
 const chgRow = i => current.chg.draft.get(i) || current.chg.base[i];
+// Every entry on the Master List, for searching.
 function chgEntries() {
   const { base, c } = current.chg;
   const out = [];
@@ -3553,10 +3691,12 @@ function chgEntries() {
   });
   return out;
 }
+// "NWAdv1, NWExc1 (Waitlist 2)": which trials an entry is in, shown in the search results.
 function entrySummary(c, row) {
   const ticks = c.trials.filter(t => !isBlank(row[t.i])).map(t => onWaitlist(row[t.i]) ? `${t.name} (${norm(row[t.i])})` : /^declined/i.test(norm(row[t.i])) ? `${t.name} (declined)` : t.name);
   return ticks.join(", ") || "no trials";
 }
+// Search results: entries matching what the user typed.
 function renderChgResults() {
   const { c, query } = current.chg, ul = $("chgResults");
   ul.textContent = "";
@@ -3782,6 +3922,7 @@ function chgLines() {
   });
   return out;
 }
+// The list of changes waiting to be saved, each with a remove button.
 function renderChgQueue() {
   const ch = current.chg, ul = $("chgQueueList");
   ul.textContent = "";
@@ -3836,6 +3977,7 @@ function chgValue(c, k, text, old) {
   if (/^-?\d+(\.\d+)?$/.test(t) && (k === c.handlerNo || k === c.dogNo || typeof old === "number")) return Number(t);
   return t;
 }
+// Write the queued changes to the Master List (highlighted yellow), then, where it safely can, update the trial tabs straight away.
 async function saveChanges() {
   const { wb, masterWs, settings, baseName, fileLabel } = current, ch = current.chg, { c, header } = ch;
   const lines = chgLines();
@@ -3890,6 +4032,7 @@ async function saveChanges() {
 
 /* ---------- Result and preview ---------- */
 let previewTabs = [];
+// Preview in step 4: show one trial tab's rows.
 function showTab(i) {
   [...$("tabs").children].forEach((b, k) => b.setAttribute("aria-selected", k === i ? "true" : "false"));
   const tb = $("rows");
@@ -3905,6 +4048,7 @@ function showTab(i) {
     tb.appendChild(tr);
   });
 }
+// Fill in step 4: counts, warnings and the preview tabs (also used for the made-up example).
 function renderResult(o) {
   previewTabs = o.tabs;
   resultIsExample = !!o.example;
@@ -3986,6 +4130,10 @@ function csvValue(s) {
 }
 
 let busy = 0;
+/* ---------- Reading a dropped file ----------
+   Works out what was dropped: an entries download (start a new trial spreadsheet) or a trial spreadsheet this
+   tool has saved before (resume: check Sheet 1 and Tool Settings, then show "Choose what to do").
+   Files from Numbers, Google Sheets or old .xls are refused with instructions. */
 async function handleFile(file) {
   const run = ++busy;
   fileNow = { name: file.name, carried: handed && handed.file === file ? handed.from : null };

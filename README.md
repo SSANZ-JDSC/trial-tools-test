@@ -88,6 +88,10 @@ python3 build/build-toolkit.py strip . src     # the reverse: recover src/ from 
 - To add a tool, put its page in `src/` and add an entry to `TOOLS` (list order = order of use). Its page needs exactly one `<style>` block, one `<div class="wrap">` and one `<section class="help">`, which is where the build adds the extras.
 - Settings that change from time to time are near the top of each tool's script, for example the list of SSANZ organisations and their Org Ref IDs (in both Trial Documents and Results Sheets; keep the two lists the same), regulation search times, and the layout of each printed document.
 
+### Comments in the code
+
+Every source page starts with a plain-English summary: what the page does, how the file is laid out, and where to make common changes (the settings names to search for). Sections and functions throughout have short notes explaining what they do and why. Blocks marked "keep the same as …" are copied in other tools and must be changed together. When you change the code, update the nearby comments too, and add comments to new code in the same style.
+
 ## Data and privacy
 
 The entries download contains personal details (names, email addresses, dog details and payment status). The tools are designed so that this never leaves the user's computer: no upload, no server, and nothing kept in the browser (the hand-over between steps holds the file in the tab only while the page switches). Users are told to keep the trial spreadsheet for at least 12 months, stored securely and not on a shared computer.
