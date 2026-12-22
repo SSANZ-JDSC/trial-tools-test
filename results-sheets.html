@@ -161,6 +161,8 @@ a { color: var(--accent); }
 input[type=text], input[type=date], select { font: inherit; font-size: 15px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; width: 100%; min-width: 0; }
 input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* Results sheet file names are long with no spaces: let them wrap, or they make the page too wide on a phone. */
+#checks, #downloadNote, #status, #stop, #zipStep2Text { overflow-wrap: anywhere; }
 .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 table.dogs { border-collapse: collapse; width: 100%; font-size: 14px; }
 table.dogs th, table.dogs td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -348,7 +350,7 @@ header .lede { max-width: none; text-wrap: pretty; }
     <div class="stepbody">
       <div class="files" id="files">
         <div class="filerow" id="rowTrial"><span class="dot">✓</span><div><b>Your trial spreadsheet</b><small id="trialState">Not added yet: the latest “Trial Data Version” file, saved from Trial Documents.</small></div></div>
-        <div class="filerow" id="rowZip"><span class="dot">✓</span><div><b>SSANZ results file ZIP</b><small id="zipState">Not added yet.</small></div></div>
+        <div class="filerow" id="rowZip"><span class="dot">✓</span><div><b>SSANZ results file ZIP</b><small id="zipState">Not added yet.</small><small id="sandWaterNote" hidden>For Novice and Intermediate, Sand or Water is set for you in the results sheet.</small></div></div>
       </div>
       <div class="act" id="zipBox"><p class="boxlabel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 16a1.6 1.6 0 0 1 2.6-1.8L8 15.5"/></svg>Action required</p>
         <div class="zipstep" id="zipStep1">
@@ -1431,6 +1433,8 @@ function syncRS() {
   $("zipStep2Text").textContent = both
     ? "They're in your Downloads folder, named like “noseworkresultsfiles.zip” and “buriedhideresultsfiles.zip”. Your trial has both sports, so it needs both ZIPs: drop them in together or one after the other. Don't unzip them first."
     : `It's in your Downloads folder, named like “${sports.has("BH") ? "buriedhideresultsfiles" : "noseworkresultsfiles"}.zip”. Don't unzip it first.`;
+  // The SSANZ ZIP has one Buried Hides file per level, so say Sand / Water is taken care of (only when the trial has a Sand or Water class: Novice and Intermediate; higher levels combine both).
+  $("sandWaterNote").hidden = !(have.has("BH") && S.trial && S.trial.classes.some(c => c.pc && c.pc.sport === "BH" && c.pc.variant));
   $("rowZip").classList.toggle("ok", S.templates.size > 0 && !missing.length);
   if (S.trial && have.size && missing.length) $("zipState").textContent += ` · still needed: the ${missing.map(s => s === "BH" ? "Buried Hides" : "Nosework").join(" and ")} ZIP`;
   const c = real ? current() : null;
