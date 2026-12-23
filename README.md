@@ -4,7 +4,21 @@ Web pages that turn an SSANZ trial entries download (Excel or CSV) into the list
 
 **This repository is the TEST site** (https://ssanz-jdsc.github.io/trial-tools-test/), served by GitHub Pages. Its pages carry a TEST banner, link to the test Hide Draw and never contact the real SSANZ Hide Draw record. The real tools are on the SSANZ organisation website, which doesn't update by itself: build the real pages (see "Test pages and real pages") and upload them there. **Never upload the pages at the top of this repository to the SSANZ website.**
 
-Last updated: October 2026.
+**Web addresses**
+
+| Page | Test version (this repository) |
+|---|---|
+| Home page | https://ssanz-jdsc.github.io/trial-tools-test/ |
+| 1. Payment Split | https://ssanz-jdsc.github.io/trial-tools-test/payment-split.html |
+| 2. Email List | https://ssanz-jdsc.github.io/trial-tools-test/email-list.html |
+| 3. Trial Lists | https://ssanz-jdsc.github.io/trial-tools-test/trial-lists.html |
+| 4. Trial Documents | https://ssanz-jdsc.github.io/trial-tools-test/trial-documents.html |
+| 5. Results Sheets | https://ssanz-jdsc.github.io/trial-tools-test/results-sheets.html |
+| Hide Draw (test) | https://ssanz-jdsc.github.io/hide-draw-test/ |
+
+The **real** Trial Tool is https://www.scentsports.nz/login/trialtools/index.html (log-in needed) and the **real** Hide Draw is https://ssanz-jdsc.github.io/hide-draw/.
+
+Last updated: December 2026.
 
 ## The tools
 
