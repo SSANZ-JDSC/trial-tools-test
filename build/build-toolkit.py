@@ -444,7 +444,7 @@ def make_test(text, name):
             raise SystemExit(f"{name}: expected {times} × “{a[:60]}”, found {text.count(a)}. Update make_test.")
         text = text.replace(a, b)
     documents = name == "trial-documents.html"
-    note = " Hide draws here are practice only." if name in ("index.html", "trial-documents.html") else ""
+    note = " Hide draws here are practice only." if documents else ""
     if name == "index.html":
         swap("<title>SSANZ Trial Tool</title>", "<title>Trial Tools Test Platform</title>", 1)
         swap("<h1>Trial Tool</h1>", "<h1>Trial Tools Test Platform</h1>", 1)
