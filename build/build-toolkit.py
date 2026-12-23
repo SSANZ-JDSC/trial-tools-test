@@ -428,7 +428,7 @@ def strip(site, src):
 # ---------------------------------------------------------------------------
 REAL_DRAW = "https://ssanz-jdsc.github.io/hide-draw/"
 TEST_DRAW = "https://ssanz-jdsc.github.io/hide-draw-test/"
-TEST_BANNER = """  <p class="testbanner" role="note"><b>TEST VERSION.</b> For trying out changes only. Don't use it for a real trial: use the Trial Tool on the SSANZ website.%s</p>
+TEST_BANNER = """  <p class="testbanner" role="note"><b>TEST VERSION.</b> For trying out changes only. Don't use it for a real trial: use the Trial Tool on the SSANZ website.</p>
 """
 TEST_CSS = """.testbanner { margin: 0; padding: 12px 14px; border-radius: 10px; border: 2px solid #b3261e; background: #fde7e5; color: #1d2420; font-size: 15px; }
 .testbanner b { color: #b3261e; }
@@ -444,14 +444,13 @@ def make_test(text, name):
             raise SystemExit(f"{name}: expected {times} × “{a[:60]}”, found {text.count(a)}. Update make_test.")
         text = text.replace(a, b)
     documents = name == "trial-documents.html"
-    note = " Hide draws here are practice only." if documents else ""
     if name == "index.html":
         swap("<title>SSANZ Trial Tool</title>", "<title>Trial Tools Test Platform</title>", 1)
         swap("<h1>Trial Tool</h1>", "<h1>Trial Tools Test Platform</h1>", 1)
     else:
         swap("<title>", "<title>TEST – ", 1)
         swap("<h1>", "<h1>TEST – ", 1)
-    swap("  <header>\n", TEST_BANNER % note + "  <header>\n", 1)
+    swap("  <header>\n", TEST_BANNER + "  <header>\n", 1)
     text = text.replace("</style>", TEST_CSS + "</style>", 1)
     swap(REAL_DRAW, TEST_DRAW, 2 if documents else 1 if name == "index.html" else 0)
     if documents:
