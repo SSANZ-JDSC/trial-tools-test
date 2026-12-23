@@ -41,7 +41,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trial Entry Payment Split</title>
+<title>TEST – Trial Entry Payment Split</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -252,6 +252,8 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--accent); 
 .carried b { font-size: 17px; }
 .carried span { color: var(--ink); overflow-wrap: anywhere; }
 header .lede { max-width: none; text-wrap: pretty; }
+.testbanner { margin: 0; padding: 12px 14px; border-radius: 10px; border: 2px solid #b3261e; background: #fde7e5; color: #1d2420; font-size: 15px; }
+.testbanner b { color: #b3261e; }
 </style>
 </head>
 <body>
@@ -273,9 +275,10 @@ header .lede { max-width: none; text-wrap: pretty; }
     window.addEventListener("beforeunload", e => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
   })();
   </script>
+  <p class="testbanner" role="note"><b>TEST VERSION.</b> For trying out changes only. Don't use it for a real trial: use the Trial Tool on the SSANZ website.</p>
   <header>
     <p class="eyebrow">SSANZ Trial Tool</p>
-    <h1>Payment Split</h1>
+    <h1>TEST – Payment Split</h1>
     <p class="lede">Use this page to split your entries into Paid, Part Paid and Not Paid.</p>
   </header>
 

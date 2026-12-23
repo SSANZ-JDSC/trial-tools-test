@@ -2,7 +2,7 @@
 
 Web pages that turn an SSANZ trial entries download (Excel or CSV) into the lists, documents and results sheets a trial needs. Trial organisers ("users") open a page in their browser, drop in their spreadsheet and download the result. Nothing is installed and nothing is uploaded.
 
-This repository is the test site, served by GitHub Pages while the tools are tried out by several people. The plan is to host the finished tools on the SSANZ organisation website.
+**This repository is the TEST site** (https://ssanz-jdsc.github.io/trial-tools-test/), served by GitHub Pages. Its pages carry a TEST banner, link to the test Hide Draw and never contact the real SSANZ Hide Draw record. The real tools are on the SSANZ organisation website, which doesn't update by itself: build the real pages (see "Test pages and real pages") and upload them there. **Never upload the pages at the top of this repository to the SSANZ website.**
 
 Last updated: October 2026.
 
@@ -24,7 +24,7 @@ Steps 1 and 2 can be used at any time on an entries download. Steps 3 to 5 work 
 - **Static pages only.** Each page is a single HTML file with its styles and script inline. There is no server code (apart from the separate SSANZ Hide Draw, below), database, build step on the server, login, cookies or analytics, and no browser storage apart from the brief hand-over below.
 - **All processing happens in the visitor's browser.** Files are read with the File API and results are downloaded as files the page creates (`blob:` links). No data leaves the computer, so the pages never see or keep anyone's entries.
 - **Continuing to the next step without re-dropping the file.** Trial Lists ("Download and continue to Trial Documents"), Trial Documents ("Save and continue to Results Sheets", "Save and open in Trial Lists for late changes") and the Trial Documents stops that point to Trial Lists download the spreadsheet as usual, then replace the page with the next step in the same tab. While the page switches, the .xlsx waits in that tab's `sessionStorage` (one key, `ssanzTrialToolsHandover`); the next page reads it and deletes it straight away and opens it as if it had been dropped in. A left-over copy older than 5 minutes is deleted unread the next time any of these pages opens in the tab, and sessionStorage is cleared when the tab closes. If storage fails (too big, or blocked), the next page opens and asks for the file that just downloaded. The code is the `HANDOVER` block, kept identical in the three pages.
-- **One exception: SSANZ Hide Draw.** Excellent hides are drawn with the separate SSANZ Hide Draw tool (https://tonka-ssanz.github.io/hide-draw/, its own repository), which keeps every draw in a Google Sheet through a Google Apps Script web app. In Trial Documents, **Get hides from SSANZ Hide Draw** sends only the class's Trial # to that web app and fills in the hides from the answer. No entries or personal details are sent. The addresses are in `HIDE_DRAW` near the top of the Trial Documents script.
+- **One exception: SSANZ Hide Draw.** Excellent hides are drawn with the separate SSANZ Hide Draw tool (https://ssanz-jdsc.github.io/hide-draw/, its own repository), which keeps every draw in a Google Sheet through a Google Apps Script web app. In Trial Documents, **Get hides from SSANZ Hide Draw** sends only the class's Trial # to that web app and fills in the hides from the answer. No entries or personal details are sent. The addresses are in `HIDE_DRAW` near the top of the Trial Documents script.
 - **Saving progress lives in the user's own spreadsheet**, not on a server. Trial Lists adds a "Tool Settings" tab holding the tools' settings as JSON (with a check value, so edits made outside the tools are noticed). Later tools read it back, so users can stop between steps and carry on later.
 - **Libraries** are loaded from cdnjs, pinned to these versions:
   - ExcelJS 4.4.0 (reading and writing .xlsx): Payment Split, Email List, Trial Lists, Trial Documents
@@ -35,7 +35,7 @@ Steps 1 and 2 can be used at any time on an entries download. Steps 3 to 5 work 
 
 ## Hosting the tools on another website
 
-1. Copy the six `.html` files at the top of this repository (`index.html` and the five tool pages) into one folder on the site. They link to each other with relative links, so keep them together and keep the file names.
+1. Build the real pages with `python3 build/build-toolkit.py build src real` and copy the six `.html` files from the `real` folder (`index.html` and the five tool pages) into one folder on the site. Don't copy the ones at the top of this repository: they are the TEST pages. They link to each other with relative links, so keep them together and keep the file names.
 2. Serve them as ordinary `text/html` over HTTPS. Nothing else is needed: no server settings, redirects or other file types.
 3. If the site sends a **Content Security Policy**, it must allow:
 
@@ -72,6 +72,13 @@ Each tool is written as a standalone page in `src/`. The build (`build/build-too
 
 It also writes `index.html`, with one card per tool in the order of the `TOOLS` list.
 
+### Test pages and real pages
+
+`src/` always holds the real version. The build makes either set from it:
+
+- `python3 build/build-toolkit.py buildtest src .` rebuilds the TEST pages at the top of this repository.
+- `python3 build/build-toolkit.py build src real` makes the real pages, for the SSANZ website, in a folder called `real` (not kept in the repository).
+
 ### Changing a tool
 
 Edit the page in `src/` and rebuild. Don't edit the built pages at the top of the repository by hand: the next build overwrites them.
@@ -79,9 +86,10 @@ Edit the page in `src/` and rebuild. Don't edit the built pages at the top of th
 From the repository's top folder (needs Python 3.10 or later; no packages to install):
 
 ```
-python3 build/build-toolkit.py build src .     # rebuild every page from src/
-python3 build/build-toolkit.py check src .     # confirm the site pages match a fresh build
-python3 build/build-toolkit.py strip . src     # the reverse: recover src/ from the site pages
+python3 build/build-toolkit.py buildtest src .   # rebuild every TEST page from src/
+python3 build/build-toolkit.py checktest src .   # confirm the TEST pages match a fresh build
+python3 build/build-toolkit.py build src real    # make the real pages for the SSANZ website
+python3 build/build-toolkit.py strip real src    # the reverse: recover src/ from the real pages
 ```
 
 - To change a tool's card on the front page, the step order or the "Next step" wording, edit `TOOLS` (and `LAST_STEP`, `FRONT_NOTE`) at the top of `build-toolkit.py`.

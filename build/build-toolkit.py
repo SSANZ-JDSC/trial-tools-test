@@ -8,14 +8,19 @@ copies it to the site with the shared extras added:
 It also writes index.html with one card per tool, in the order of TOOLS.
 
 Usage (from the repository's top folder):
-  python3 build/build-toolkit.py build src .     rebuild the site pages from src/
-  python3 build/build-toolkit.py strip . src     recover src/ from the site pages (the reverse)
-  python3 build/build-toolkit.py check src .     rebuild into a temporary folder and compare with the site
+  python3 build/build-toolkit.py buildtest src .   rebuild the TEST pages at the top of this repository from src/
+  python3 build/build-toolkit.py checktest src .   rebuild the TEST pages into a temporary folder and compare
+  python3 build/build-toolkit.py build src FOLDER  build the REAL pages (for the SSANZ website) into a new folder
+  python3 build/build-toolkit.py check src FOLDER  rebuild the real pages and compare them with FOLDER
+  python3 build/build-toolkit.py strip FOLDER src  recover src/ from the real pages (the reverse of build)
+
+The TEST pages are the real pages with a TEST banner and heading, linked to the test Hide Draw, and with
+made-up numbers instead of a look-up in the real SSANZ Hide Draw record. src/ is always the real version.
 
 Always edit the page in src/ and rebuild; don't edit the built pages by hand.
 To add a tool: put its page in src/ and add an entry to TOOLS below (list order = order of use).
 """
-import filecmp, html, pathlib, sys, tempfile
+import filecmp, html, pathlib, re, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from report_section import add_report, strip_report  # noqa: E402
@@ -345,7 +350,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <section class="side">
     <ul class="tools">
       <li>
-        <a class="tool" href="https://tonka-ssanz.github.io/hide-draw/">
+        <a class="tool" href="https://ssanz-jdsc.github.io/hide-draw/">
           <span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg></span>
           <span class="body">
             <span class="name">SSANZ Hide Draw <span class="opt">Only required for Excellent level</span></span>
@@ -416,7 +421,57 @@ def strip(site, src):
         (src / t["src"]).write_text(strip_tool(text, i), encoding="utf-8", newline="\n")
 
 
-def check(src, site):
+# ---------------------------------------------------------------------------
+# TEST pages: changes made to every built page for the test site. Each change must
+# be found the expected number of times, so a test page can never quietly keep a
+# link to the real Hide Draw or its record.
+# ---------------------------------------------------------------------------
+REAL_DRAW = "https://ssanz-jdsc.github.io/hide-draw/"
+TEST_DRAW = "https://ssanz-jdsc.github.io/hide-draw-test/"
+TEST_BANNER = """  <p class="testbanner" role="note"><b>TEST VERSION.</b> For trying out changes only. Don't use it for a real trial: use the Trial Tool on the SSANZ website.%s</p>
+"""
+TEST_CSS = """.testbanner { margin: 0; padding: 12px 14px; border-radius: 10px; border: 2px solid #b3261e; background: #fde7e5; color: #1d2420; font-size: 15px; }
+.testbanner b { color: #b3261e; }
+"""
+TEST_LOOKUP = """const res = { json: async () => ({ ok: true, draw: { id: "PRACTICE (made-up numbers)", trial: no,
+      searches: [["Containers", 3], ["Interior", 3], ["Exterior", 2], ["Vehicle", 1], ["5th search", 3]].map(([name, hides]) => ({ name, hides })) } }) };"""
+
+
+def make_test(text, name):
+    def swap(a, b, times):
+        nonlocal text
+        if text.count(a) != times:
+            raise SystemExit(f"{name}: expected {times} × “{a[:60]}”, found {text.count(a)}. Update make_test.")
+        text = text.replace(a, b)
+    documents = name == "trial-documents.html"
+    note = " Hide draws here are practice only." if name in ("index.html", "trial-documents.html") else ""
+    if name == "index.html":
+        swap("<title>SSANZ Trial Tool</title>", "<title>Trial Tools Test Platform</title>", 1)
+        swap("<h1>Trial Tool</h1>", "<h1>Trial Tools Test Platform</h1>", 1)
+    else:
+        swap("<title>", "<title>TEST – ", 1)
+        swap("<h1>", "<h1>TEST – ", 1)
+    swap("  <header>\n", TEST_BANNER % note + "  <header>\n", 1)
+    text = text.replace("</style>", TEST_CSS + "</style>", 1)
+    swap(REAL_DRAW, TEST_DRAW, 2 if documents else 1 if name == "index.html" else 0)
+    if documents:
+        swap("const res = await fetch(`${HIDE_DRAW.script}?action=lookup&trial=${encodeURIComponent(no)}`);", TEST_LOOKUP, 1)
+        text, n = re.subn(r'script: "https://script\.google\.com/[^"]+"', 'script: "practice"', text)
+        if n != 1:
+            raise SystemExit(f"{name}: the Hide Draw script address wasn't found once. Update make_test.")
+    if "script.google.com" in text:
+        raise SystemExit(f"{name}: still contains a Google script address.")
+    return text
+
+
+def build_test(src, out):
+    build(src, out)
+    for n in ["index.html"] + [t["out"] for t in TOOLS]:
+        p = pathlib.Path(out) / n
+        p.write_text(make_test(p.read_text(encoding="utf-8"), n), encoding="utf-8", newline="\n")
+
+
+def check(src, site, build=build):
     """Rebuild into a temporary folder and list any page that differs from the site."""
     with tempfile.TemporaryDirectory() as tmp:
         build(src, tmp)
@@ -430,6 +485,10 @@ if __name__ == "__main__":
     cmd, a, b = (sys.argv[1:4] + [None] * 3)[:3]
     if cmd == "build" and a and b:
         build(a, b)
+    elif cmd == "buildtest" and a and b:
+        build_test(a, b)
+    elif cmd == "checktest" and a and b:
+        sys.exit(0 if check(a, b, build_test) else 1)
     elif cmd == "strip" and a and b:
         strip(a, b)
     elif cmd == "check" and a and b:

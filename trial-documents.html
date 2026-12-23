@@ -57,7 +57,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trial Documents</title>
+<title>TEST – Trial Documents</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -420,6 +420,8 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--accent); 
 .carried b { font-size: 17px; }
 .carried span { color: var(--ink); overflow-wrap: anywhere; }
 header .lede { max-width: none; text-wrap: pretty; }
+.testbanner { margin: 0; padding: 12px 14px; border-radius: 10px; border: 2px solid #b3261e; background: #fde7e5; color: #1d2420; font-size: 15px; }
+.testbanner b { color: #b3261e; }
 </style>
 </head>
 <body>
@@ -441,9 +443,10 @@ header .lede { max-width: none; text-wrap: pretty; }
     window.addEventListener("beforeunload", e => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
   })();
   </script>
+  <p class="testbanner" role="note"><b>TEST VERSION.</b> For trying out changes only. Don't use it for a real trial: use the Trial Tool on the SSANZ website. Hide draws here are practice only.</p>
   <header>
     <p class="eyebrow">SSANZ Trial Tool</p>
-    <h1>Trial Documents</h1>
+    <h1>TEST – Trial Documents</h1>
     <p class="lede">Use this page to enter your trial details once, then print the running orders, callboards, time steward and judge sheets, judging sheets and certificates.</p>
   </header>
 
@@ -682,7 +685,7 @@ header .lede { max-width: none; text-wrap: pretty; }
       <summary>Searches, judges and Excellent hides</summary>
       <div>
         <p>Each class's usual searches are set up for you. Type the judge's name for each one. Excellent's 5th search can be any element: choose it from the list, or <b>Other</b> to type one. The searches and judges are used on the time steward, judge and judging sheets, the certificates and the results sheets.</p>
-        <p><b>Excellent:</b> the number of hides for each search is drawn before the trial with <a href="https://tonka-ssanz.github.io/hide-draw/" target="_blank" rel="noopener">SSANZ Hide Draw</a> (opens in a new tab). Choose <b>Get the number of hides from SSANZ Hide Draw</b> to fill them in. They must add up to 12 (3, 3, 3, 2 and 1).</p>
+        <p><b>Excellent:</b> the number of hides for each search is drawn before the trial with <a href="https://ssanz-jdsc.github.io/hide-draw-test/" target="_blank" rel="noopener">SSANZ Hide Draw</a> (opens in a new tab). Choose <b>Get the number of hides from SSANZ Hide Draw</b> to fill them in. They must add up to 12 (3, 3, 3, 2 and 1).</p>
       </div>
     </details>
     <details>
@@ -864,8 +867,8 @@ const ORG_PAGE = "https://www.scentsports.nz/organisations.php", EVENTS_PAGE = "
 /* SSANZ Hide Draw: the separate tool where organisations draw the Excellent hides (Nosework regs 6(b)) and where
    every draw is kept. page = the tool; script = its Google web app, which answers "lookup" by Trial #. */
 const HIDE_DRAW = {
-  page: "https://tonka-ssanz.github.io/hide-draw/",
-  script: "https://script.google.com/macros/s/AKfycbxErBYx6VWU5PzTY1vHzQGQAGfyOhvP4izmK8gY32jot10RfK6y-XB2AafeIFJ-tVvk/exec",
+  page: "https://ssanz-jdsc.github.io/hide-draw-test/",
+  script: "practice",
 };
 /* Org Ref ID = the organisation's letters (may include digits, e.g. K9SS) then 4 digits.
    Trial # = the same letters then 5 digits (Dogs First DF2302 → DF10261). */
@@ -4019,7 +4022,8 @@ async function hidesFromDraw(tab, copies) {
   say("busy", `Looking up Trial # ${no}…`);
   let r;
   try {
-    const res = await fetch(`${HIDE_DRAW.script}?action=lookup&trial=${encodeURIComponent(no)}`);
+    const res = { json: async () => ({ ok: true, draw: { id: "PRACTICE (made-up numbers)", trial: no,
+      searches: [["Containers", 3], ["Interior", 3], ["Exterior", 2], ["Vehicle", 1], ["5th search", 3]].map(([name, hides]) => ({ name, hides })) } }) };
     r = await res.json();
   } catch (e) {
     return say("stop", "SSANZ Hide Draw couldn't be reached. Check your internet connection and try again, or choose the number of hides yourself from the printed draw.");
