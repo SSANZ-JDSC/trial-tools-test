@@ -350,12 +350,13 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   <section class="side">
     <ul class="tools">
       <li>
-        <a class="tool" href="https://ssanz-jdsc.github.io/hide-draw/">
+        <!-- target="_blank" opens Hide Draw in a new tab, so the Trial Tool stays open. Remove it to open in the same tab. -->
+        <a class="tool" href="https://ssanz-jdsc.github.io/hide-draw/" target="_blank" rel="noopener">
           <span class="bubble"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg></span>
           <span class="body">
             <span class="name">SSANZ Hide Draw <span class="opt">Only required for Excellent level</span></span>
             <span class="does">Draw the number of hides for each of the 5 Excellent searches either before or soon after entries close. The draw is kept in the SSANZ record and can't be changed. Trial Documents fills it in for you.</span>
-            <span class="need"><b>Start with:</b> Trial # and date.</span>
+            <span class="need"><b>Start with:</b> Trial # and date. Opens in a new tab.</span>
           </span>
           <span class="open">Open →</span>
         </a>

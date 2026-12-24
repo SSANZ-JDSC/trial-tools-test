@@ -248,6 +248,7 @@ dialog.missing label { display: flex; gap: 8px; align-items: center; font-size: 
 .part-searches { display: grid; gap: 6px; margin-top: 6px; }
 .part-searches .chk { display: flex; gap: 8px; align-items: center; font-size: 15px; }
 .page tr.brkrow td { background: #E7E7E7; font-weight: 700; font-style: italic; text-align: center; }
+.page tr.brkrow.itemhead td { font-style: normal; }   /* Lost Item Recovery item headings */
 .page tr.nophoto td { font-weight: 700; }
 .page tr td.banner { color: #fff; background: #000; font-weight: 700; }
 .page .pfoot .photonote { display: block; }
@@ -873,10 +874,18 @@ const LAYOUT = {
                   "photos"   → shows NO PHOTOS (white on black) for an entrant who asked for no photos, and
                                prints that row in bold; read from the entry comments (on the Master List, by Entry ID)
      photoNote        printed in bold at the bottom of every page, under the reactive-dog note (with a "photos" column)
+     itemColumn       Lost Item Recovery tables get an "Item" column after Dog (the item each handler chose):
+                        width     its width, in the same units as the other columns
+                        takeFrom  widths taken from other columns to make room, e.g. { Breed: 12, Handler: 4 }
+                        rename    headers changed on LIR tables, e.g. { "Hide(s) Found": "Item Found?" }
+                        asHeadings  true = no Item column: the item is printed as a heading band ("Item: Glove")
+                                  above each group of teams searching for it, leaving the other columns their full width
+                      Leave out for documents without an Item column.
                   leave out for ordinary text (long text wraps in the cell) */
 const DOCUMENTS = [
   {
     id: "catalogue",
+    itemColumn: { width: 16, takeFrom: { Breed: 12, Handler: 4 } },   // Lost Item Recovery tables
     breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed
     label: "Catalogue running orders",
     fileSuffix: "Running Orders",
@@ -896,6 +905,7 @@ const DOCUMENTS = [
   },
   {
     id: "callboard",
+    itemColumn: { width: 16, takeFrom: { Breed: 12, Handler: 4 } },
     breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed
     label: "Callboards",
     fileSuffix: "Callboards",
@@ -919,6 +929,7 @@ const DOCUMENTS = [
   },
   {
     id: "timekeeper",
+    itemColumn: { width: 16, takeFrom: { Breed: 12, Handler: 4 } },
     breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed                  // id kept from when these were the Timekeepers sheets, so saved progress still loads
     label: "Time stewards",
     fileSuffix: "Time Stewards",
@@ -949,6 +960,7 @@ const DOCUMENTS = [
   },
   {
     id: "judge",
+    itemColumn: { asHeadings: true, rename: { "Hide(s) Found": "Item Found?" } },   // LIR: the item as a heading over each group, so Notes keeps its width (owner, Dec 2026)
     breaks: true,                      // break lines from Trial Lists ("Judge's break (15 minutes)") are printed
     sideMarginMm: 10,                  // narrow side margins: the extra width goes to Notes
     label: "Judges",
@@ -983,6 +995,7 @@ const DOCUMENTS = [
   },
   {
     id: "photographer",
+    itemColumn: { width: 15, takeFrom: { Breed: 10, Handler: 5 } },
     label: "Photographers",
     fileSuffix: "Photographers",
     sheetLabel: "PHOTOGRAPHER",
@@ -1023,6 +1036,7 @@ const DOCUMENTS = [
       { header: "No.",      from: [],                             width: 8,  kind: "number" },
       { header: "Handler",  from: ["Handler", "Handler Name"],    width: 30 },
       { header: "Dog",      from: ["Dog Pet Name", "Dog"],        width: 18 },
+      { header: "Item",     from: ["Item"],                       width: 14, optional: true },   // Lost Item Recovery
     ],
   },
   {
@@ -1077,12 +1091,35 @@ const CLASS_NAMES = {
 /* ======================= end of settings ======================= */
 
 const TRIAL_TAB = /^[A-Za-z]+[1-9]$/;
+/* Novelty events (Dec 2026): tabs Sp1-1 … Sp4-4 (Novelty event 1 in trial 1 …). They have no regulations, so no
+   judging sheets, certificates or results sheets: only the running-order documents, with a title the user types. */
+const NOVELTY_TAB = /^Sp([1-9])-([1-9])$/i;
+const isNoveltyClass = cls => NOVELTY_TAB.test(String(cls || "").trim());
+// A tab that is a class the documents can print: NW / BH / LIR classes and Novelty events.
+const isClassTab = cls => TRIAL_TAB.test(String(cls || "").trim()) || isNoveltyClass(cls);
+const isLIRClass = cls => /^LIR/i.test(String(cls || "").trim());
 // The settings for one document: LAYOUT with that document's own DOCUMENTS settings laid over the top.
 const layoutFor = doc => {
   const l = { ...LAYOUT, ...doc };
   if (doc && doc.footerNote != null) l.reactive = { ...LAYOUT.reactive, footerNote: doc.footerNote };
   return l;
 };
+/* The layout for one table: Lost Item Recovery tables add the Item column (doc.itemColumn). */
+function tableLayout(doc, cls, forPrint = false) {
+  const l = layoutFor(doc);
+  const ic = doc && doc.itemColumn;
+  if (!ic || !isLIRClass(cls)) return l;
+  const cols = l.columns.map(c => ({ ...c }));
+  if (ic.asHeadings && forPrint) {   // item as headings: the usual columns (renamed), no Item column
+    Object.entries(ic.rename || {}).forEach(([h, to]) => { const c = cols.find(x => x.header === h); if (c) c.header = to; });
+    return { ...l, columns: cols };
+  }
+  Object.entries(ic.takeFrom || {}).forEach(([h, w]) => { const c = cols.find(x => x.header === h); if (c) c.width = Math.max(4, c.width - w); });
+  Object.entries(ic.rename || {}).forEach(([h, to]) => { const c = cols.find(x => x.header === h); if (c) c.header = to; });
+  const dog = cols.findIndex(c => c.header === "Dog");
+  cols.splice(dog + 1, 0, { header: "Item", from: ["Item"], width: ic.width || 10, align: "center" });
+  return { ...l, columns: cols };
+}
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAYS_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -1117,7 +1154,7 @@ function defaultOrder(tabNames) {
   const key = (name, i) => {
     const p = parseClass(name);
     if (p) return [0, ...p.sort, i];
-    return [TRIAL_TAB.test(name) ? 1 : 2, 0, 0, 0, 0, i];
+    return [isClassTab(name) ? 1 : 2, 0, 0, 0, 0, i];
   };
   return tabNames.map((n, i) => ({ i, k: key(n, i) }))
     .sort((a, b) => { for (let j = 0; j < a.k.length; j++) if (a.k[j] !== b.k[j]) return a.k[j] - b.k[j]; return 0; })
@@ -1154,8 +1191,9 @@ function titleParts(level, dateISO, session) {
 const titleText = parts => parts.map(p => p.text).join("");
 /* Title with the element (Judges / Time stewards): "Advanced 1 – Interior". The element is left out when
    the level already says it (BH Novice Sand), and a blank element prints a line to write on. */
-function elementTitleParts(level, element) {
+function elementTitleParts(level, element, noElement = false) {
   const lv = String(level || "").trim() || "(no level)", e = String(element || "").trim();
+  if (noElement && !e) return [{ text: lv }];   // Lost Item Recovery (no element), or a Novelty event left without one
   if (e && norm(lv).endsWith(norm(e))) return [{ text: lv }];
   return [{ text: `${lv} – ${e || "______________"}` }];
 }
@@ -1203,7 +1241,7 @@ function searchTimeText(cls, el, layout) {
   const sc = scoreClass(cls);
   let t = "";
   if (sc) {
-    const known = sc.fixedElement ? { base: sc.fixedElement.split(/\s*\+\s*/)[0] } : elementOf(el.text);
+    const known = sc.noElement ? { base: "any" } : sc.fixedElement ? { base: sc.fixedElement.split(/\s*\+\s*/)[0] } : elementOf(el.text);
     if (known) t = timeFor(sc.sheet, known.base);
     else if (TIME_RE.test(String(el.time || "").trim())) t = el.time;
   }
@@ -1259,6 +1297,19 @@ function teamNumbersFor(ids, ts) {
   return ids.map(id => ts.nums[id] != null ? Number(ts.nums[id]) : ++next);
 }
 /* Table rows with break lines put in: { brk: text } after the given number of teams (one past the end goes last). */
+/* Lost Item Recovery with doc.itemColumn.asHeadings: take the Item cell (at k) out of each row and put a heading
+   band ("Item: Glove") wherever the item changes down the running order. Break lines are kept where they are. */
+function itemHeadingRows(rows, k) {
+  const out = [];
+  let last = null;
+  rows.forEach(r => {
+    if (r.brk) { out.push(r); return; }
+    const item = String(r.cells[k] || "").trim();
+    if (item !== last) { out.push({ brk: `Item: ${item || "not chosen"}`, itemHead: true, cells: [] }); last = item; }
+    out.push({ ...r, cells: r.cells.filter((_, j) => j !== k) });
+  });
+  return out;
+}
 function withBreakRows(rows, breaks) {
   if (!breaks || !breaks.length) return rows;
   const out = [], sorted = breaks.filter(b => String(b.text || "").trim()).slice().sort((a, b) => a.after - b.after);
@@ -1385,7 +1436,7 @@ function tableXml(t, opts, layout, widths) {
       const all = widths.reduce((a, x) => a + x, 0);
       return `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${all}" w:type="dxa"/><w:gridSpan w:val="${widths.length}"/>` +
         `<w:shd w:val="clear" w:color="auto" w:fill="E7E7E7"/><w:vAlign w:val="center"/></w:tcPr>` +
-        para(run(r.brk, { bold: true, italic: true }), { keepNext: keep, before: 50, after: 50, align: "center" }) + `</w:tc></w:tr>`;
+        para(run(r.brk, { bold: true, italic: !r.itemHead }), { keepNext: keep || !!r.itemHead, before: 50, after: 50, align: "center" }) + `</w:tc></w:tr>`;
     }
     const cells = layout.columns.map((c, k) => {
       const v = r.cells[k], banner = c.kind === "photos" && r.noPhotos;
@@ -1474,7 +1525,8 @@ function planPages(tables, o, layout = layoutFor(DOCUMENTS[0])) {
   const widths = columnWidths(layout);
   let page = 0, used = 0;
   return tables.map((t, i) => {
-    const body = tableHeight(t.rows, layout, widths) + elementHeight(t, layout);
+    const tl = t.layout || layout;   // Lost Item Recovery tables have their own columns
+    const body = tableHeight(t.rows, tl, t.layout ? columnWidths(tl) : widths) + elementHeight(t, layout);
     const fits = titleHeight(layout, true) + body <= space;
     let newPage = i > 0 && (o.eachOnNewPage || layout.onePerPage || !fits);
     if (i > 0 && !newPage && used + titleHeight(layout, false) + body > space) { page++; used = 0; }
@@ -1506,7 +1558,7 @@ function buildDocx(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
     const lineStyle = { bold: true, sizePt: layout.elementSizePt || 12 };
     if (line) body += para(line.map(p => run(p.text, { ...lineStyle, sup: p.sup })).join("") + (judge ? `<w:r><w:tab/></w:r>` + run(judge, lineStyle) : ""), { keepNext: true, after: time ? 60 : 160, rightTab: judge ? usable : 0 });
     if (time) body += para(run(time, { sizePt: layout.bodySizePt }), { keepNext: true, after: 160 });
-    body += tableXml({ ...t, keepTogether: plan[i].keepTogether }, opts, layout, widths);
+    body += tableXml({ ...t, keepTogether: plan[i].keepTogether }, opts, t.layout || layout, t.layout ? columnWidths(t.layout) : widths);
     if (layout.endNote) body += para(run(layout.endNote[0], { bold: true, sizePt: END_NOTE_PT }) + (layout.endNote[1] ? run(" " + layout.endNote[1], { sizePt: END_NOTE_PT }) : ""), { before: 240 });
   });
   body += para("", {});
@@ -1625,8 +1677,10 @@ function wrapText(s, w, size, bold) {
 function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
   const PAGE = { w: 210, h: 297, top: A4.top * TWIP, bottom: A4.bottom * TWIP, header: A4.header * TWIP, footer: A4.footer * TWIP };
   const side = sideMargin(layout) * TWIP, usable = PAGE.w - 2 * side;
-  const total = layout.columns.reduce((a, c) => a + (c.width || 1), 0);
-  const widths = layout.columns.map(c => usable * (c.width || 1) / total);
+  // The columns in use: each table can have its own (Lost Item Recovery adds Item), so these are set per table by useCols.
+  let cols = layout.columns, widths = [];
+  const setWidths = () => { const total = cols.reduce((a, c) => a + (c.width || 1), 0); widths = cols.map(c => usable * (c.width || 1) / total); };
+  setWidths();
   const lh = size => size * 1.15 * PT, padX = 80 * TWIP;
   const logo = opts.logo && opts.logo.bytes && opts.logo.pxW && opts.logo.pxH ? opts.logo : null;
   const eventName = String(opts.eventName || "").trim();
@@ -1659,7 +1713,7 @@ function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
   };
   /* One line of text in a cell, at baseline y. */
   const cellLine = (s, k, y, size, bold, colour) => {
-    const c = layout.columns[k], x0 = side + widths.slice(0, k).reduce((a, b) => a + b, 0);
+    const c = cols[k], x0 = side + widths.slice(0, k).reduce((a, b) => a + b, 0);
     const x = c.align === "left" ? x0 + padX : c.align === "right" ? x0 + widths[k] - padX : x0 + widths[k] / 2;
     if (s === "✓") return tick(x, y, size, colour);
     pdf.text(s, x, y, { size, bold, plain: true, align: c.align === "left" || c.align === "right" ? c.align : "center", colour: pdfColour(colour) });
@@ -1684,24 +1738,25 @@ function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
     pdf.op(`0.5 w ${border} ${f2(side * MM)} ${f2(pdf.Y(y + h))} ${f2(usable * MM)} ${f2(h * MM)} re S` +
       widths.slice(0, -1).map(w => { x += w; return ` ${f2(x * MM)} ${f2(pdf.Y(y))} m ${f2(x * MM)} ${f2(pdf.Y(y + h))} l S`; }).join("") + " 0 G");
   };
-  const headBlocks = layout.columns.map((c, k) => {
+  const makeHead = () => cols.map((c, k) => {
     const room = widths[k] - 2 * padX, size = c.headerSizePt || layout.bodySizePt, sub = c.subheaderSizePt || layout.subheaderSizePt;
     return [{ lines: wrapText(c.header, room, size, true), size, bold: true }, ...(c.subheader ? [{ lines: wrapText(c.subheader, room, sub, false), size: sub, bold: false }] : [])];
   });
-  const headH = rowHeight(headBlocks, 40 * TWIP, 0);
+  let headBlocks = makeHead(), headH = rowHeight(headBlocks, 40 * TWIP, 0);
+  const useCols = list => { if (list === cols) return; cols = list; setWidths(); headBlocks = makeHead(); headH = rowHeight(headBlocks, 40 * TWIP, 0); };
   const drawHead = y => { drawRow(y, headH, headBlocks, headFill, headInk); return y + headH; };
   const minRow = layout.rowHeightMm > 0 ? layout.rowHeightMm : 0;
   const bodyRow = r => {
     if (r.brk) {
       const size = layout.bodySizePt, lines = wrapText(r.brk, usable - 2 * padX, size, true);
-      return { brk: true, lines, size, h: Math.max(minRow * 0.75, lines.length * lh(size) + 2 * 40 * TWIP) };
+      return { brk: true, head: !!r.itemHead, lines, size, h: Math.max(minRow * 0.75, lines.length * lh(size) + 2 * 40 * TWIP) };
     }
     const bold = !!(r.reactive || r.noPhotos);
-    const blocks = layout.columns.map((c, k) => { const size = c.sizePt || layout.bodySizePt; return [{ lines: wrapText(r.cells[k], widths[k] - 2 * padX, size, bold), size, bold }]; });
+    const blocks = cols.map((c, k) => { const size = c.sizePt || layout.bodySizePt; return [{ lines: wrapText(r.cells[k], widths[k] - 2 * padX, size, bold), size, bold }]; });
     const fill = r.reactive ? yellow : "", colour = r.reactive ? layout.reactive.colour : "#000000";
     if (!r.noPhotos) return { blocks, h: rowHeight(blocks, 30 * TWIP, minRow), fill, colour };
     // NO PHOTOS: white on black in its own cell, so it stands out from the yellow even on a black and white printer
-    const banner = layout.columns.map(c => c.kind === "photos");
+    const banner = cols.map(c => c.kind === "photos");
     return { blocks, h: rowHeight(blocks, 30 * TWIP, minRow), fill: banner.map(b => b ? "0 0 0 rg" : fill), colour: banner.map(b => b ? "#FFFFFF" : colour) };
   };
 
@@ -1714,6 +1769,7 @@ function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
   });
   let y = newPage();
   tables.forEach((t, i) => {
+    useCols((t.layout || layout).columns);
     const line = lineParts(t, layout), judge = judgeText(t.element, layout), time = searchTimeText(t.cls, t.element, layout);
     const elSize = layout.elementSizePt || 12;
     const lead = titleH + (line ? 60 * TWIP + elSize * 1.2 * PT : 0) + (time ? 60 * TWIP + layout.bodySizePt * 1.2 * PT : 0) + 160 * TWIP;
@@ -1747,8 +1803,10 @@ function buildTablePdf(tables, opts, layout = layoutFor(DOCUMENTS[0])) {
     }
     y += 160 * TWIP;
     y = drawHead(y);
-    rows.forEach(r => {
-      if (y + r.h > bottom + 0.01) y = drawHead(newPage());
+    rows.forEach((r, ri) => {
+      // An item heading never sits alone at the bottom of a page: it moves over with its first team.
+      const need = r.head && rows[ri + 1] ? r.h + rows[ri + 1].h : r.h;
+      if (y + need > bottom + 0.01) y = drawHead(newPage());
       if (r.brk) {
         // A break line: one grey cell across the table, bold.
         pdf.op(`0.906 0.906 0.906 rg ${f2(side * MM)} ${f2(pdf.Y(y + r.h))} ${f2(usable * MM)} ${f2(r.h * MM)} re f 0 g`);
@@ -1823,6 +1881,9 @@ async function logoForPdf(logo) {
                     A single hide is printed as "Hide Sourced"; more are numbered 1st hide, 2nd hide…
      qualify        (optional) points needed to qualify, e.g. 46: added to the POINTS title and a QUAL? box
                     is printed after TOTAL POINTS and TIME
+     itemField      (Lost Item Recovery) true = print an "Item:" line under Handler / Dog, filled with the
+                    item the handler chose on their entry (blank line on spare sheets)
+     points.found   (optional) words for the single points row instead of "Hide Sourced", e.g. "Item found"
    Under the POINTS table come TOTAL POINTS | TIME (| QUAL?), then Comments, then the judge's
    signature and name. The sizes are in SHEET (further down).
    ========================================================================= */
@@ -1909,6 +1970,29 @@ const NW_LONG_LEFT = [ELEMENT_FAILURE, ...LONG_FAIL,
 const BH_LONG_LEFT = [ELEMENT_FAILURE, ...LONG_FAIL, { text: "Worked dog off lead" },
   BH_MAJOR_HEAD, { text: "Called an already found hide (1st time)" }, ...BH_MAJOR, MINOR_HEAD, ...BH_MINOR_LONG];
 const NW_SEARCHES = ["Containers", "Interior", "Exterior", "Vehicle"];
+/* Lost Item Recovery faults (LIR regs 5.1–5.3), worded as on the owner's draft sheet (Dec 2026). */
+const LIR_FAIL = [
+  { text: "Failure to find item / Time out" },
+  { text: "Request for help / Aborted search" },
+  { text: "Fouling search area" },
+  { text: "Harsh handling" },                        // added at the owner's request, 24 Dec 2026
+];
+const LIR_MAJOR_HEAD = { head: "MAJOR FAULTS: 3 points deduction" };
+const LIR_MAJOR = [
+  { text: "Handler influencing dog's ability to work independently" },
+  { text: "Damage / compromising search area" },
+  { text: "Dropping food or toy" },
+  { text: "Contamination of search area" },
+  { text: "Scattering food / toy outside search area" },
+  { text: "Fouling outside search area" },
+  { text: "Safety issues" },
+];
+const LIR_MINOR_HEAD = { head: "MINOR FAULTS: 1 point deduction" };
+const LIR_MINOR = [
+  { text: "Handler touching objects" },
+  { text: "Neither handler NOR dog crossed start line" },
+  { text: "Handling errors (say which in Comments)" },
+];
 
 /* Layout agreed with the owner and signed off by SSANZ (Nov 2026): faults on the left; POINTS table,
    TOTAL POINTS | TIME (| QUAL?), Comments and the judge's signature and name on the right. */
@@ -1957,6 +2041,20 @@ const SCORE_SHEETS = [
     left: BH_LONG_LEFT, right: LONG_GAINED,
     points: { perHide: "25" }, qualify: 71,
   },
+  /* Lost Item Recovery (regs Jan 2027; draft for SSANZ, Dec 2026). One item per search, 2 minutes, 25 points,
+     20 or more to qualify. Owner's choices: "ELEMENT FAILURE: 0 points" (draft said 25 points deduction);
+     Line handling not included (owner checked, 24 Dec 2026); lifting/carrying the dog not added; the non-target item fault only
+     on Intermediate (Novice has no distraction items); no "Converted" seconds box. */
+  {
+    sport: "LIR", level: "Nov", title: "NOVICE LIR JUDGING SHEET", element: "", times: { any: "2" }, hides: 1, itemField: true,
+    left: [ELEMENT_FAILURE, ...LIR_FAIL, LIR_MAJOR_HEAD, ...LIR_MAJOR, LIR_MINOR_HEAD, ...LIR_MINOR],
+    points: { perHide: "25", found: "Item found" }, qualify: 20,
+  },
+  {
+    sport: "LIR", level: "Int", title: "INTERMEDIATE LIR JUDGING SHEET", element: "", times: { any: "2" }, hides: 1, itemField: true,
+    left: [ELEMENT_FAILURE, ...LIR_FAIL, { text: "Excessive indication on non-target item" }, LIR_MAJOR_HEAD, ...LIR_MAJOR, LIR_MINOR_HEAD, ...LIR_MINOR],
+    points: { perHide: "25", found: "Item found" }, qualify: 20,
+  },
 ];
 /* ======================= end of score sheet settings ======================= */
 
@@ -1986,6 +2084,21 @@ const CERT_SETTINGS = {
   guides: [[14, 48, 101], [111, 48, 198], [68, 65.8, 152], [68, 78.2, 164], [30, 139, 197]],
   cards: { NW: "Nosework", BH: "Buried Hides", LIR: "Lost Item Recovery" },
   maxNudge: 10,
+  /* Lost Item Recovery cards are laid out differently (owner's draft card, Dec 2026: measured from
+     "Draft LIR Novice Trial certificate"; check against the final printed card). One certificate per dog per
+     day, covering all its LIR searches that day; the item boxes and YES / NO are filled in by hand on the day. */
+  byType: {
+    LIR: {
+      fields: {
+        handler: { x: 57,  y: 55.4,  w: 84, hand: true },
+        dog:     { x: 154, y: 55.4,  w: 80, hand: true },
+        date:    { x: 109, y: 72.9,  w: 80, hand: true },
+        host:    { x: 115, y: 85.2,  w: 90, hand: true },
+        judges:  { x: 113, y: 140.6, w: 160, sizePt: 9, minPt: 6, bold: false },
+      },
+      guides: [[14, 56.8, 100], [112, 56.8, 196], [68, 74.3, 150], [68, 86.6, 162], [31, 142, 195]],
+    },
+  },
 };
 
 /* Character widths of Helvetica / Helvetica-Bold (codes 32–255, in 1/1000 em) and the SSANZ logo (JPEG). Generated; don't edit. */
@@ -2010,7 +2123,8 @@ function scoreClass(tabName) {
   const sheet = SCORE_SHEETS.find(s => s.sport.toLowerCase() === sport.toLowerCase() && s.level.toLowerCase() === level.toLowerCase());
   if (!sheet) return null;
   const variant = v >= 0 ? CLASS_NAMES.variants[v][1] : "";
-  return { sheet, sport, level, variant, fixedElement: sheet.searches ? "" : (variant || sheet.element || "") };
+  // noElement: Lost Item Recovery searches have no element (the item is printed instead), owner Dec 2026.
+  return { sheet, sport, level, variant, fixedElement: sheet.searches ? "" : (variant || sheet.element || ""), noElement: !!sheet.itemField };
 }
 /* "Exterior 2" → { base: "Exterior", label: "EXTERIOR 2" }. Unknown words → null. */
 function elementOf(text) {
@@ -2097,16 +2211,17 @@ function scoreSets(classes, opts) {
       }
     }
     // An element used twice in a class is numbered (Exterior 1, Exterior 2) unless numbers were typed
-    const nums = sc.fixedElement ? [] : numberRepeats(c.copies.map(copy => copy.text));
+    const nums = sc.fixedElement || sc.noElement ? [] : numberRepeats(c.copies.map(copy => copy.text));
     c.copies.forEach((copy, k) => {
       const typed = String(copy.text || "").trim();
-      let el = sc.fixedElement ? { base: sc.fixedElement.split(/\s*\+\s*/)[0], label: sc.fixedElement.toUpperCase() } : elementOf(typed);
+      let el = sc.noElement ? { base: "any", label: "" }
+        : sc.fixedElement ? { base: sc.fixedElement.split(/\s*\+\s*/)[0], label: sc.fixedElement.toUpperCase() } : elementOf(typed);
       let time;
-      if (!sc.fixedElement && !typed) {
+      if (!sc.noElement && !sc.fixedElement && !typed) {
         problems.push(copy.mode === "other" ? `${c.name}, search ${k + 1}: type the element.` : `${c.name}, search ${k + 1}: choose the element.`);
         return;
       }
-      if (!sc.fixedElement && !el) {
+      if (!sc.noElement && !sc.fixedElement && !el) {
         // Typed under Other and not one of the usual elements: printed as typed, with the time the user gives.
         const t = String(copy.time || "").trim();
         if (!TIME_RE.test(t)) {
@@ -2119,10 +2234,10 @@ function scoreSets(classes, opts) {
       if (nums[k]) el = { ...el, label: `${el.label} ${nums[k]}` };
       if (time == null) time = MINUTES(timeFor(sheet, el.base));
       const hides = sheet.hides === "operator" ? Number(copy.hides) || 0 : sheet.hides;
-      const dogs = c.rows.map(r => ({ order: r.cells[0], handler: r.cells[1], dog: r.cells[2] }));
-      for (let i = 0; i < (spares || 0); i++) dogs.push({ order: "", handler: "", dog: "" });
+      const dogs = c.rows.map(r => ({ order: r.cells[0], handler: r.cells[1], dog: r.cells[2], item: r.cells[3] || "" }));   // item: Lost Item Recovery
+      for (let i = 0; i < (spares || 0); i++) dogs.push({ order: "", handler: "", dog: "", item: "" });
       sets.push({
-        className: c.name, group: sc.fixedElement || el.base, sheet, element: el.label, time, hides,
+        className: c.name, group: sc.noElement ? "LIR" : sc.fixedElement || el.base, sheet, element: el.label, time, hides,
         date: longDate(c.date), host: String(opts.host || "").trim(), judge: String(copy.judge || "").trim(), dogs, spares: spares || 0,
       });
     });
@@ -2310,7 +2425,8 @@ function b64bytes(b64) {
    bottom: where the left column ends; sigY / nameY: baselines of the judge's signature and name lines. */
 const SHEET = { w: 210, h: 148, mL: 10, mR: 10, mT: 8, gap: 4, mark: 11, rightMark: 14, value: 12, rowMax: 6.5, rightRow: 5.4,
   space: 1.8, groupGap: 2, box: 11, boxSingle: 18, qual: 13, bottom: 142.3, sigY: 134.5, nameY: 141.5,
-  size: { title: 12, field: 10.5, row: 10, box: 9.5, footer: 11, hides: 9, minus: 13 }, tableTop: 29.5 };
+  size: { title: 12, field: 10.5, row: 10, box: 9.5, footer: 11, hides: 9, minus: 13 }, tableTop: 29.5,
+  tableTopItem: 34.5 };  // tableTopItem: where the tables start on sheets with an Item line (Lost Item Recovery)
 const GREY = "0.92 g", ORANGE = "0.89 0.42 0.04 rg";
 
 // Draw one judging sheet for one team. "set" is the class and element; ox, oy is where on the page it goes.
@@ -2321,7 +2437,8 @@ function drawSheet(pdf, set, dog, ox, oy) {
   // Heading: logo, title, running-order box, then Date / Host and Handler / Dog with their values lined up
   pdf.logo(X(S.mL), Yy(S.mT), 17);
   const tx = S.mL + 20;
-  const title = `${sh.title} **${set.element}**${set.time ? ` (${set.time})` : ""}`;
+  // Element in bold after the title (Lost Item Recovery has none: the item is on its own line below)
+  const title = `${sh.title}${set.element ? ` **${set.element}**` : ""}${set.time ? ` (${set.time})` : ""}`;
   pdf.text(title, X(tx), Yy(S.mT + 4.5), { size: Z.title, maxW: 168 - tx - 2 });
   pdf.rect(X(172), Yy(S.mT), right - 172, 11, { lw: 0.8 });
   if (dog.order) pdf.text(String(dog.order), X((172 + right) / 2), Yy(S.mT + 8.6), { size: 20, bold: true, align: "center", maxW: right - 172 - 3 });
@@ -2336,14 +2453,15 @@ function drawSheet(pdf, set, dog, ox, oy) {
     });
   };
   fields(tx, [["Date:", set.date, S.mT + 11], ["Host:", set.host, S.mT + 16.8]], col2 - 3);
-  fields(col2, [["Handler:", dog.handler, S.mT + 11], ["Dog:", dog.dog, S.mT + 16.8, sh.hidesBox ? 162 : 0]], 170);
+  fields(col2, [["Handler:", dog.handler, S.mT + 11], ["Dog:", dog.dog, S.mT + 16.8, sh.hidesBox ? 162 : 0],
+    ...(sh.itemField ? [["Item:", dog.item, S.mT + 22.6]] : [])], 170);
   if (sh.hidesBox) {
     pdf.text("Number of hides", X(186.5), Yy(S.mT + 17.3), { size: Z.hides, align: "right" });
     pdf.rect(X(188), Yy(S.mT + 12.5), right - 188, 6.5, { lw: 0.8 });
     if (set.hides) pdf.text(String(set.hides), X((188 + right) / 2), Yy(S.mT + 17.6), { size: 12, bold: true, align: "center" });
   }
 
-  const top = S.tableTop, colW = (right - S.mL - S.gap) / 2, cx2 = S.mL + colW + S.gap;
+  const top = sh.itemField ? S.tableTopItem : S.tableTop, colW = (right - S.mL - S.gap) / 2, cx2 = S.mL + colW + S.gap;
   /* One column of rows from y. mark: width of the write-in box; value: width of the printed-points box (0 = none). */
   const column = (rows, cx, y, rowH, mark, value) => {
     const markX = cx + colW - mark, valueX = markX - value;
@@ -2378,7 +2496,7 @@ function drawSheet(pdf, set, dog, ox, oy) {
   const ptsHead = hides && each ? `POINTS: Out of ${Math.round(hides * each * 10) / 10}${qualify}` : `POINTS: Each hide = ${pts.perHide || ""}${qualify}`;
   const hideCount = pts.rows || Math.max(1, hides);
   const hideRows = Array.from({ length: hideCount }, (_, i) => ({
-    text: hideCount === 1 ? "Hide Sourced" : `${ordinalWord(i + 1)} hide`,
+    text: hideCount === 1 ? (pts.found || "Hide Sourced") : `${ordinalWord(i + 1)} hide`,
     value: pts.rows && hides && i >= hides ? (pts.unused || "") : (pts.perHide || ""),
   }));
   y = column([{ head: ptsHead }, ...hideRows, { text: "Less faults to be deducted", minus: true }], cx2, y, S.rightRow, S.rightMark, S.value);
@@ -2479,27 +2597,37 @@ function certSets(classes, opts = {}) {
       const own = (opts.names || {})[id] || {};
       const full = opts.nameChoice === "full" ? String((opts.fullNames || {})[id] || "").trim() : "";
       if (opts.nameChoice === "full" && !full && !own.dog) noFull.push(pet || id);
-      return { handler: String(own.handler || r.cells[1] || "").trim(), dog: String(own.dog || full || pet).trim() };
+      return { id, handler: String(own.handler || r.cells[1] || "").trim(), dog: String(own.dog || full || pet).trim() };
     }).sort((a, b) => az(a.handler, b.handler) || az(a.dog, b.dog));
     if (noFull.length) warnings.push(`${c.name}: no full name in the entries for ${noFull.join(", ")}, so the pet name is printed.`);
-    let g = groups.find(x => x.key === card.key);
-    if (!g) groups.push(g = { key: card.key, label: card.label, classes: [], certs: [] });
+    const lir = isLIRClass(cls), date = certDate(c.date);
+    // Lost Item Recovery: one certificate per dog per day (owner, Dec 2026), so a dog in LIRNov1 and LIRNov2 on the
+    // same day gets one card. Each day's LIR classes of a level are one group; the judges are all the day's judges.
+    const key = lir ? `${card.key}|${c.date || ""}` : card.key;
+    let g = groups.find(x => x.key === key);
+    if (!g) groups.push(g = { key, label: lir ? `${card.label}${date ? ` ${date}` : ""}` : card.label, classes: [], certs: [], type: lir ? "LIR" : "" });
     g.classes.push(c.name);
-    const date = certDate(c.date), names = judges.join(", ");
-    certs.forEach(x => g.certs.push({ ...x, date, host, judges: names, className: c.name }));
+    if (!lir) { const names = judges.join(", "); certs.forEach(x => g.certs.push({ ...x, date, host, judges: names, className: c.name })); return; }
+    certs.forEach(x => {
+      const same = g.certs.find(y => (x.id && y.id === x.id) || (!x.id && az(y.handler, x.handler) === 0 && az(y.dog, x.dog) === 0));
+      if (same) { same.judgeList = [...new Set([...same.judgeList, ...judges])]; same.judges = same.judgeList.join(", "); same.className += `, ${c.name}`; return; }
+      g.certs.push({ ...x, date, host, judgeList: [...judges], judges: judges.join(", "), className: c.name, type: "LIR" });
+    });
+    g.certs.sort((a, b) => az(a.handler, b.handler) || az(a.dog, b.dog));
   });
   return { groups, problems, warnings };
 }
 /* One certificate per A5 landscape page. o: { nudge: { x, y } in mm, guides: true = draw the card's lines in grey (preview and test only),
    test: true = add the test-page wording }. Returns { bytes, pages }. */
 function buildCertPdf(certs, o = {}, title) {
-  const pdf = new PdfDoc(), F = CERT_SETTINGS.fields, max = CERT_SETTINGS.maxNudge;
+  const pdf = new PdfDoc(), max = CERT_SETTINGS.maxNudge;
   const clamp = v => Math.max(-max, Math.min(max, Number(v) || 0));
   const dx = clamp(o.nudge && o.nudge.x), dy = clamp(o.nudge && o.nudge.y);
-  const put = (f, text) => { if (String(text || "").trim()) pdf.text(text, f.x + dx, f.y + dy, { size: f.sizePt || CERT_SETTINGS.sizePt, minSize: f.minPt || CERT_SETTINGS.minPt, bold: f.bold !== false, hand: !!f.hand, maxW: f.w, align: "center", plain: true }); };
+  const put = (f, text) => { if (!f) return; if (String(text || "").trim()) pdf.text(text, f.x + dx, f.y + dy, { size: f.sizePt || CERT_SETTINGS.sizePt, minSize: f.minPt || CERT_SETTINGS.minPt, bold: f.bold !== false, hand: !!f.hand, maxW: f.w, align: "center", plain: true }); };
   certs.forEach(c => {
     pdf.addPage(210, 148);
-    if (o.guides || o.test) CERT_SETTINGS.guides.forEach(([a, y, b]) => pdf.line(a + dx, y + dy, b + dx, y + dy, { lw: 0.5, colour: "0.6 0.6 0.6" }));
+    const own = (CERT_SETTINGS.byType || {})[c.type || o.type || ""], F = own ? own.fields : CERT_SETTINGS.fields;   // LIR cards: their own positions
+    if (o.guides || o.test) (own ? own.guides : CERT_SETTINGS.guides).forEach(([a, y, b]) => pdf.line(a + dx, y + dy, b + dx, y + dy, { lw: 0.5, colour: "0.6 0.6 0.6" }));
     if (o.test) {
       const grey = "0.35 g";
       pdf.text("TOP", 105, 12, { size: 12, bold: true, align: "center", colour: grey, plain: true });
@@ -2550,6 +2678,11 @@ const OLD_HEADERS = ["Handler", "Dog Pet Name", "Dog Breed", "Comments"];       
 /* A trial column is a class code followed by the trial number, e.g. NWAdv1, BHNovS2.
    Sp1-1 (hyphen) and "NWAdv Qual@export" (space) don't match. */
 const TRIAL_RE = /^[A-Za-z]+[1-9]$/;
+/* Lost Item Recovery and Novelty events (Dec 2026, kept the same as Trial Lists): LIRNovItem1 holds the item
+   chosen, not a trial; Sp1-2 is Novelty event 1 in trial 2. */
+const ITEM_RE = /Item[1-9]$/i;
+const NOVELTY_RE = /^Sp[1-9]-[1-9]$/i;
+const isTrialColumn = h => (TRIAL_RE.test(h) && !ITEM_RE.test(h)) || NOVELTY_RE.test(h);
 const SKIP_TABS = new Set(["paid", "part paid", "not paid", "emails", MASTER.toLowerCase(), SETTINGS_TAB.toLowerCase()]);
 const SETTINGS_NOTE = "Used by the SSANZ Trial Tool. Please don't edit or delete this tab.";
 const CHUNK = 30000;   // characters of settings per cell (Excel's limit is 32,767)
@@ -2680,7 +2813,7 @@ function columns(header) {
     handlerNo: col("Handler Number"), handler: col("Handler"), dogNo: col("Dog No"), pet: col("Dog Pet Name"),
     breed: col("Dog Breed"), comments: col("Comments"), phone: col("Entry Phone") >= 0 ? col("Entry Phone") : col("Phone"),
     email: col("Entry Email"),
-    trials: (header || []).map((x, i) => ({ name: norm(x), i })).filter(c => TRIAL_RE.test(c.name)),
+    trials: (header || []).map((x, i) => ({ name: norm(x), i })).filter(c => isTrialColumn(c.name)),
   };
 }
 function looksLikeEntries(rows) {
@@ -2694,8 +2827,12 @@ function looksLikeEntries(rows) {
 function buildMaster(sheet1) {
   const header = [ID_HEAD, ...(sheet1[0] || []).map(norm), STATUS_HEAD];
   const rows = [];
+  // The download ends with a totals row that belongs to nobody (no person, dog or email): it isn't an entry, so it's left off.
+  const who = ["entry username", "entry full name", "entry email", "handler", "handler number", "dog pet name", "dog no", "dog full name"]
+    .map(h => (sheet1[0] || []).map(x => String(x ?? "").trim().toLowerCase()).indexOf(h)).filter(k => k >= 0);
   sheet1.forEach((r, i) => {
     if (i === 0 || !r || r.every(isBlank)) return;
+    if (who.length && who.every(k => isBlank(r[k]))) return;   // totals row
     rows.push({ sourceRow: i + 1, cells: [entryId(i + 1), ...r.map(v => v ?? ""), ...Array(Math.max(0, header.length - 2 - r.length)).fill(""), ""] });
   });
   return { header, rows };
@@ -2719,6 +2856,8 @@ function readMaster(rows) {
     const marks = Object.fromEntries(c.trials.filter(t => notEntered(r[t.i])).map(t => [t.name, norm(r[t.i])]));
     const content = r.some((v, k) => k !== c.id && k !== c.status && !isBlank(v));
     if (!content) return;
+    // A totals row (no person, dog or email) from an older Master List: not an entry.
+    if ([c.handler, c.pet, c.handlerNo, c.dogNo, c.email].every(k => k < 0 || isBlank(r[k]))) return;
     let id = get(c.id).toUpperCase();
     const e = {
       id, row: i + 1, status: get(c.status), withdrawn: /^withdrawn$/i.test(get(c.status)),
@@ -3418,15 +3557,15 @@ function loadSheets(sheets, baseName, isExample, classOf = n => n, extras = {}) 
   const tabs = list.map(([name, rows], i) => {
     const tables = {}, include = {};
     DOCUMENTS.forEach(d => {
-      tables[d.id] = extractTable(rows, layoutFor(d), { ...extras, numbering: runTabs[name] });
-      include[d.id] = tables[d.id].usable && tables[d.id].rows.length > 0 && TRIAL_TAB.test(classes[i]) && (!isPdf(d) || !!scoreClass(classes[i]))
+      tables[d.id] = extractTable(rows, tableLayout(d, classes[i]), { ...extras, numbering: runTabs[name] });   // LIR: with the Item column
+      include[d.id] = tables[d.id].usable && tables[d.id].rows.length > 0 && isClassTab(classes[i]) && (!isPdf(d) || !!scoreClass(classes[i]))
         && (!isCert(d) || (!!certCard(classes[i]) && names[i] === classes[i]))   // certificates: the trial's own tab, not users' copies
         && (!d.ownTabOnly || names[i] === classes[i]);
     });
     const p = parseClass(classes[i]);
     const ids = (tables.catalogue || Object.values(tables)[0]).rows.map(r => r.id).filter(Boolean);
     const partOf = (runTabs[name] || {}).partOf || "";
-    const level = partOf ? `${levels[i]} part ${name.slice(-1).toUpperCase()}` : levels[i];
+    const level = isNoveltyClass(classes[i]) ? "" : partOf ? `${levels[i]} part ${name.slice(-1).toUpperCase()}` : levels[i];   // Novelty: the user types the title
     return { name, cls: classes[i], level, date: "", session: "", venue: "", trialNo: "", spares: "", include, tables, type: p ? p.typeCode : "", copies: {}, defaultPos: 0,
       ids, breaks: (runTabs[name] || {}).breaks || [], partOf, partSearches: [] };
   });
@@ -3557,14 +3696,14 @@ function renderDocSwitch() {
 /* ---------- Step 2: trial details (once, for every document) ---------- */
 /* The classes that need details: tabs with entries that are trials (or users' copies of one). */
 function detailTabs() {
-  return state.tabs.filter(t => TRIAL_TAB.test(t.cls) && DOCUMENTS.some(d => t.tables[d.id].usable && t.tables[d.id].rows.length)).sort((a, b) => a.defaultPos - b.defaultPos);
+  return state.tabs.filter(t => isClassTab(t.cls) && DOCUMENTS.some(d => t.tables[d.id].usable && t.tables[d.id].rows.length)).sort((a, b) => a.defaultPos - b.defaultPos);
 }
 /* The searches are kept with the judging documents; the judging sheets' settings when the class has one. */
 function detailDoc(tab) { return DOCUMENTS.find(d => d.id === (scoreClass(tab.cls) ? "scoresheet" : "judge")); }
 /* What's still needed for one class, in words. */
 function tabGaps(tab) {
   const gaps = [];
-  if (!String(tab.level || "").trim()) gaps.push("level");
+  if (!String(tab.level || "").trim()) gaps.push(isNoveltyClass(tab.cls) ? "title" : "level");
   if (!tab.date) gaps.push("date");
   if (!String(tab.venue || "").trim()) gaps.push("venue");
   if (tab.partOf) {
@@ -3572,10 +3711,11 @@ function tabGaps(tab) {
     if (!(tab.partSearches || []).length) gaps.push(`the searches in this part (tick them)`);
     return gaps;
   }
-  if (tab.name === tab.cls && !cleanCode(tab.trialNo)) gaps.push("Trial #");
+  if (tab.name === tab.cls && !cleanCode(tab.trialNo) && !isNoveltyClass(tab.cls)) gaps.push("Trial #");   // Novelty events have no Trial #
   const doc = detailDoc(tab), sc = isPdf(doc) ? scoreClass(tab.cls) : null;
   const searches = copiesOf(tab, doc), fixed = fixedElementOf(tab);
-  const noEl = searches.map((c, k) => fixed || String(c.text || "").trim() ? 0 : k + 1).filter(Boolean);
+  const optionalEl = noElementOf(tab) || isNoveltyClass(tab.cls);   // LIR: no element; Novelty: element optional
+  const noEl = searches.map((c, k) => fixed || optionalEl || String(c.text || "").trim() ? 0 : k + 1).filter(Boolean);
   const noJudge = searches.map((c, k) => String(c.judge || "").trim() ? 0 : k + 1).filter(Boolean);
   const nameOf = k => { const c = searches[k - 1] || {}; return fixed || c.text || (searches.length === 5 && k === 5 ? "the 5th search" : `search ${k}`); };
   const nums = a => { const n = a.map(nameOf); return n.length === searches.length && n.length > 1 ? "every search" : listWords(n); };
@@ -3588,7 +3728,7 @@ function tabGaps(tab) {
     if (none.length) gaps.push(`a part for ${nums(none)}`);
     if (twice.length) gaps.push(`only one part for ${nums(twice)}`);
   }
-  if (noJudge.length) gaps.push(`judge for ${nums(noJudge)}`);
+  if (noJudge.length && !isNoveltyClass(tab.cls)) gaps.push(`judge for ${nums(noJudge)}`);
   if (sc && sc.sheet.hides === "operator") {
     const noHides = searches.map((c, k) => c.hides ? 0 : k + 1).filter(Boolean);
     if (noHides.length) gaps.push(`number of hides for ${nums(noHides)}`);
@@ -3666,7 +3806,8 @@ function renderDetails() {
     gapRefreshers.push(paintGaps);
     const showGaps = () => { paintGaps(); renderDetailStatus(); syncDocSteps(); };
     const refresh = () => { titleOut.lastChild.textContent = titleText(titleParts(tab.level, tab.date, tab.session)); dayOut.textContent = fullDay(tab.date); showGaps(); renderPreview(); };
-    const level = el("input", { type: "text", value: tab.level, id: id + "l", autocomplete: "off", oninput: e => { tab.level = e.target.value; refresh(); } });
+    const novelty = isNoveltyClass(tab.cls);   // Novelty events: the user types the title (the download only has the code, e.g. Sp1-1)
+    const level = el("input", { type: "text", value: tab.level, id: id + "l", autocomplete: "off", maxlength: 60, placeholder: novelty ? "e.g. Scent Hurdles" : null, oninput: e => { tab.level = e.target.value; refresh(); } });
     const date = el("input", { type: "date", value: tab.date, id: id + "d", oninput: e => { tab.date = e.target.value; tab.dateAuto = false; refresh(); trialWarn.textContent = trialText(); },
       onchange: () => fillOnward() });
     const session = el("select", { id: id + "s", onchange: e => { tab.session = e.target.value; refresh(); } },
@@ -3689,7 +3830,7 @@ function renderDetails() {
         el("span", { class: "tabname", text: tab.name }),
         el("span", { class: "count", text: `${n} ${n === 1 ? "team" : "teams"}${tab.partOf ? ` · part of ${tab.partOf}` : tab.name !== tab.cls ? ` · your copy of ${tab.cls}` : ""}` })),
       el("div", { class: "fields" },
-        el("label", { class: "field", for: id + "l" }, el("span", { text: "Level" }), level),
+        el("label", { class: "field", for: id + "l" }, el("span", { text: novelty ? "Title (printed on the running orders)" : "Level" }), level),
         el("label", { class: "field", for: id + "d" }, el("span", {}, "Date ", dayOut), date),
         el("label", { class: "field", for: id + "s" }, el("span", { text: "Session (optional)" }), session),
         el("label", { class: "field venue", for: id + "v" }, el("span", { text: "Venue" }), venue),
@@ -3720,7 +3861,8 @@ function spareField(tab, id) {
 // "1. Containers – Jane Judge (2 hides)": a one-line summary of a class's searches.
 function searchSummary(tab) {
   const s = copiesOf(tab, detailDoc(tab)), fixed = fixedElementOf(tab);
-  return s.map((c, k) => `${k + 1}. ${fixed || c.text || "?"}${c.judge ? ` – ${c.judge}` : ""}${c.hides ? ` (${c.hides} ${Number(c.hides) === 1 ? "hide" : "hides"})` : ""}`).join(" · ");
+  const none = noElementOf(tab) ? "each team's item" : isNoveltyClass(tab.cls) ? "no element" : "?";   // LIR / Novelty
+  return s.map((c, k) => `${k + 1}. ${fixed || c.text || none}${c.judge ? ` – ${c.judge}` : ""}${c.hides ? ` (${c.hides} ${Number(c.hides) === 1 ? "hide" : "hides"})` : ""}`).join(" · ");
 }
 // Draw step 4: one card per class for the chosen document (tick to include, copies, order buttons).
 function renderCards() {
@@ -3736,15 +3878,15 @@ function renderCards() {
     const noSheet = (isPdf(doc) && !scoreClass(tab.cls)) || (isCert(doc) && !certCard(tab.cls));
     const notHere = !docAllows(doc, tab);
     const disabled = !t.usable || !n || noSheet || notHere;
-    if (disabled && !TRIAL_TAB.test(tab.cls)) return;   // tabs that are never printed (Emails, Paid…) aren't listed
+    if (disabled && !isClassTab(tab.cls)) return;   // tabs that are never printed (Emails, Paid…) aren't listed
     const id = "k" + i;
     const notes = [];
     if (notHere) notes.push(tab.partOf ? `Part of ${tab.partOf}: certificates are printed from ${tab.partOf}.`
       : `Split into parts (${state.tabs.filter(x => x.partOf === tab.name).map(x => x.name).join(", ")}): print this from the parts.`);
     if (!t.usable) notes.push("This tab doesn't have the columns needed (Handler, Dog Pet Name…).");
     else if (!n) notes.push("No entries on this tab.");
-    else if (noSheet && isCert(doc)) notes.push("Not a class tab, so it has no certificates.");
-    else if (noSheet) notes.push(parseClass(tab.cls) ? "There's no judging sheet for this class yet." : "Not a class tab, so there's no judging sheet for it.");
+    else if (noSheet && isCert(doc)) notes.push(isNoveltyClass(tab.cls) ? "Novelty event: no certificates." : "Not a class tab, so it has no certificates.");
+    else if (noSheet) notes.push(isNoveltyClass(tab.cls) ? "Novelty event: no judging sheets (there are no regulations for it)." : parseClass(tab.cls) ? "There's no judging sheet for this class yet." : "Not a class tab, so there's no judging sheet for it.");
     else if (isCert(doc) && tab.name !== tab.cls) notes.push(`Your copy of ${tab.cls}. Tick either this tab or ${tab.cls}, not both, or every dog gets two certificates.`);
     else if (t.missing.length) notes.push(`Not found on this tab, left blank: ${t.missing.join(", ")}.`);
     const judging = doc.copyGroup === "judging";
@@ -3952,6 +4094,11 @@ function searchRow(tab, copies, c, k, id, doc, details = false) {
   const label = el("span", { class: "copy-label", text: `Search ${k + 1}`, hidden: details });
   const judge = el("input", { type: "text", class: "judge", id: cid + "j", value: c.judge || "", maxlength: doc.judgeMaxChars || 25, autocomplete: "off", placeholder: "Judge's name",
     "aria-label": `${label.textContent}: judge's name (leave blank to write it in)`, oninput: e => { c.judge = e.target.value; renderPreview(); } });
+  // Lost Item Recovery: no element (each team's item is printed instead).
+  if (noElementOf(tab)) {
+    return el("div", { class: "copy search" }, label,
+      el("span", { class: "copy-fixed" }, "Item: ", el("b", { text: "each team's own" })), judge);
+  }
   // Buried Hides: the element comes from the class (Sand, Water, Sand + Water).
   if (fixed) {
     return el("div", { class: "copy search" }, label,
@@ -4060,7 +4207,7 @@ function move(tab, d) {
   if (btn && !btn.disabled) btn.focus();
 }
 /* The classes listed in step 4, in print order. */
-function listedTabs() { return printOrder(state.tabs).filter(tab => TRIAL_TAB.test(tab.cls)); }
+function listedTabs() { return printOrder(state.tabs).filter(tab => isClassTab(tab.cls)); }
 
 /* ---------- What gets printed ---------- */
 function chosen() {
@@ -4082,9 +4229,14 @@ function printItems() {
   chosen().forEach(tab => {
     const copies = doc.copies ? copiesOf(tab, doc) : [{ mode: "none", text: "" }];
     const shown = doc.singleElement ? searchElements(tab, copies) : null;
-    const rows = doc.breaks ? withBreakRows(tab.tables[doc.id].rows, tab.breaks) : tab.tables[doc.id].rows;
-    copies.forEach((c, k) => items.push({ tab, cls: tab.cls, rows,
-      parts: doc.elementInTitle ? elementTitleParts(tab.level, shown ? shown[k] : c.text) : titleParts(tab.level, tab.date, tab.session),
+    let rows = doc.breaks ? withBreakRows(tab.tables[doc.id].rows, tab.breaks) : tab.tables[doc.id].rows;
+    const tl = tableLayout(doc, tab.cls, true);
+    if (doc.itemColumn && doc.itemColumn.asHeadings && isLIRClass(tab.cls)) {
+      const k = tableLayout(doc, tab.cls).columns.findIndex(c => c.header === "Item");
+      if (k >= 0) rows = itemHeadingRows(rows, k);
+    }
+    copies.forEach((c, k) => items.push({ tab, cls: tab.cls, rows, layout: tl !== null && doc.itemColumn && isLIRClass(tab.cls) ? tl : null,
+      parts: doc.elementInTitle ? elementTitleParts(tab.level, shown ? shown[k] : c.text, noElementOf(tab) || isNoveltyClass(tab.cls)) : titleParts(tab.level, tab.date, tab.session),
       sub: doc.elementInTitle ? dateParts(tab.date, tab.session) : null,
       element: !doc.elementLine ? null : shown ? { ...c, mode: "choose", text: shown[k] } : c }));
   });
@@ -4092,6 +4244,8 @@ function printItems() {
 }
 /* The element a class always uses (Buried Hides Sand / Water / Sand + Water), or "". */
 function fixedElementOf(tab) { const sc = scoreClass(tab.cls); return sc ? sc.fixedElement : ""; }
+/* Lost Item Recovery: no element is chosen for its searches (the item is printed instead). */
+function noElementOf(tab) { const sc = scoreClass(tab.cls); return !!(sc && sc.noElement) || isLIRClass(tab.cls); }
 /* What each search prints on Judges and Time stewards sheets: the element chosen or typed, with repeats
    numbered (Exterior 1, Exterior 2), the same as on the judging sheets. "" = not chosen yet. */
 function searchElements(tab, copies) {
@@ -4105,7 +4259,7 @@ function missingElements(doc) {
   if (!doc.singleElement) return [];
   const out = [];
   chosen().forEach(tab => {
-    if (fixedElementOf(tab)) return;
+    if (fixedElementOf(tab) || noElementOf(tab) || isNoveltyClass(tab.cls)) return;   // Novelty: element optional
     copiesOf(tab, doc).forEach((c, k) => { if (!String(c.text || "").trim()) out.push(`${tab.name}, search ${k + 1}: ${c.mode === "other" ? "type" : "choose"} the element.`); });
   });
   return out;
@@ -4215,7 +4369,8 @@ function missingDetails() {
     if (!String(tab.venue || "").trim()) gaps.push("venue");
     const searches = (tab.copies || {}).judging || [];   // read directly, so no empty search is added
     const noJudge = searches.map((c, k) => String(c.judge || "").trim() ? 0 : k + 1).filter(Boolean);
-    if (noJudge.length === searches.length) gaps.push("judges");
+    if (isNoveltyClass(tab.cls)) { /* Novelty: judges optional */ }
+    else if (noJudge.length === searches.length) gaps.push("judges");
     else if (noJudge.length) gaps.push(`judge for search ${noJudge.length === 1 ? noJudge[0] : noJudge.slice(0, -1).join(", ") + " and " + noJudge[noJudge.length - 1]}`);
     if (!gaps.length) return "";
     const last = gaps.pop();
@@ -4358,7 +4513,7 @@ function renderPreview() {
   const groups = [];
   items.forEach((it, i) => {
     const start = plan[i].page;
-    const end = start + (plan[i].keepTogether ? 0 : Math.floor((tableHeight(it.rows, layout) + titleHeight(layout, true)) / space));
+    const end = start + (plan[i].keepTogether ? 0 : Math.floor((tableHeight(it.rows, it.layout || layout) + titleHeight(layout, true)) / space));
     let g = groups[groups.length - 1];
     if (!g || g.page !== start) { g = { page: start, last: start, items: [] }; groups.push(g); }
     g.items.push(it);
@@ -4390,14 +4545,15 @@ function renderPreview() {
       if (line) page.append(el("p", { class: "pelement" + (judge ? " split" : "") }, el("span", {}, line.map(p => p.sup ? el("sup", { text: p.text }) : p.text)), judge ? el("span", { text: judge }) : null));
       const time = searchTimeText(it.cls, it.element, layout);
       if (time) page.append(el("p", { class: "pelement", style: `font-weight:400;font-size:${(layout.bodySizePt * 1.2).toFixed(1)}px` }, el("span", { text: time })));
-      const thead = el("tr", {}, layout.columns.map(c => {
+      const L = it.layout || layout;   // Lost Item Recovery tables have their own columns (Item)
+      const thead = el("tr", {}, L.columns.map(c => {
         const th = el("th", { style: c.headerSizePt ? `font-size:${(c.headerSizePt * 1.2).toFixed(1)}px` : null }, c.header, c.subheader ? el("small", { text: c.subheader, style: c.subheaderSizePt ? `font-size:${(c.subheaderSizePt * 1.2).toFixed(1)}px` : null }) : null);
         th.style.background = look.headerColour; th.style.color = headInk; th.style.textAlign = c.align || "center";
         return th;
       }));
-      const tbody = it.rows.map(r => r.brk ? el("tr", { class: "brkrow" }, el("td", { text: r.brk, colspan: String(layout.columns.length) })) : el("tr", { class: [r.reactive ? "react" : "", r.noPhotos ? "nophoto" : ""].join(" ").trim() },
-        r.cells.map((v, j) => { const td = el("td", { text: v, class: r.noPhotos && layout.columns[j].kind === "photos" ? "banner" : null }); td.style.textAlign = layout.columns[j].align || "center"; if (layout.columns[j].sizePt) td.style.fontSize = (layout.columns[j].sizePt * 1.2).toFixed(1) + "px"; if (layout.rowHeightMm) td.style.height = (layout.rowHeightMm * 2.4) + "px"; return td; })));
-      const cols = el("colgroup", {}, layout.columns.map(c => { const col = el("col"); col.style.width = (c.width || 1) + "%"; return col; }));
+      const tbody = it.rows.map(r => r.brk ? el("tr", { class: "brkrow" + (r.itemHead ? " itemhead" : "") }, el("td", { text: r.brk, colspan: String(L.columns.length) })) : el("tr", { class: [r.reactive ? "react" : "", r.noPhotos ? "nophoto" : ""].join(" ").trim() },
+        r.cells.map((v, j) => { const td = el("td", { text: v, class: r.noPhotos && L.columns[j].kind === "photos" ? "banner" : null }); td.style.textAlign = L.columns[j].align || "center"; if (L.columns[j].sizePt) td.style.fontSize = (L.columns[j].sizePt * 1.2).toFixed(1) + "px"; if (layout.rowHeightMm) td.style.height = (layout.rowHeightMm * 2.4) + "px"; return td; })));
+      const cols = el("colgroup", {}, L.columns.map(c => { const col = el("col"); col.style.width = (c.width || 1) + "%"; return col; }));
       page.append(el("table", { style: `font-size:${(layout.bodySizePt * 1.2).toFixed(1)}px` }, cols, el("thead", {}, thead), el("tbody", {}, tbody)));
       if (layout.endNote) page.append(el("p", { class: "pendnote" }, el("b", { text: layout.endNote[0] }), layout.endNote[1] ? " " + layout.endNote[1] : ""));
     });
@@ -4603,7 +4759,7 @@ const docVersion = () => state && state.settings ? Number(state.settings.version
 const docName = (what, ext) => fileNameFor(shortName(), what, docVersion(), ext);
 const docTitle = what => `${shortName()} ${what}`;
 // DOCS_TOOL: name and version recorded in Tool Settings when this page saves. Raise the version if the saved settings change.
-const DOCS_TOOL = { name: "Trial Documents", version: "3.4" };
+const DOCS_TOOL = { name: "Trial Documents", version: "3.5" };   // 3.5: Lost Item Recovery and Novelty events (Dec 2026)
 const DAMAGE_NOTE = "This file may have been changed by a program other than Excel. Some trial information could be missing or altered. Apple Numbers or Google Sheets are the most common causes.";
 const DOC_WORDS = { catalogue: "running order", callboard: "callboard", timekeeper: "time stewards' sheets", judge: "judges' sheets", scoresheet: "judging sheets", certificate: "certificates" };
 let dirty = false, quiet = false;
@@ -5049,7 +5205,7 @@ function fixNumbers() {
   const ro = state.settings.runOrder = state.settings.runOrder || { tabs: {} };
   ro.tabs = ro.tabs || {};
   const done = [];
-  state.tabs.filter(t => TRIAL_TAB.test(t.cls)).forEach(t => {
+  state.tabs.filter(t => isClassTab(t.cls)).forEach(t => {
     const ts = ro.tabs[t.name] = ro.tabs[t.name] || {};
     if (ts.fixed) return;
     const ids = t.ids || [];
@@ -5145,7 +5301,7 @@ async function downloadDocument(asPdf) {
     }
     if (missingElements(doc).length) throw new Error("choose the element for every search first (listed above).");
     if (asPdf) {
-      const tables = printItems().map(it => ({ cls: it.cls, parts: it.parts, sub: it.sub, rows: it.rows, element: it.element }));
+      const tables = printItems().map(it => ({ cls: it.cls, parts: it.parts, sub: it.sub, rows: it.rows, element: it.element, layout: it.layout }));   // layout: LIR tables' own columns
       const name = docTitle(doc.fileSuffix);
       const { bytes } = buildTablePdf(tables, { titleColour: look.titleColour, headerColour: look.headerColour, eventName: look.eventName, eachOnNewPage: look.eachOnNewPage,
         logo: await logoForPdf(look.logo), title: name }, layoutFor(doc));
@@ -5154,7 +5310,7 @@ async function downloadDocument(asPdf) {
       return;
     }
     if (typeof JSZip === "undefined") throw new Error("The Word library didn't load. Check your internet connection and reload the page.");
-    const tables = printItems().map(it => ({ cls: it.cls, parts: it.parts, sub: it.sub, rows: it.rows, element: it.element }));
+    const tables = printItems().map(it => ({ cls: it.cls, parts: it.parts, sub: it.sub, rows: it.rows, element: it.element, layout: it.layout }));   // layout: LIR tables' own columns
     const files = buildDocx(tables, { titleColour: look.titleColour, headerColour: look.headerColour, eventName: look.eventName, eachOnNewPage: look.eachOnNewPage, logo: look.logo }, layoutFor(doc));
     const zip = new JSZip();
     files.forEach(([path, content]) => zip.file(path, content));

@@ -251,6 +251,8 @@ a.tile { text-decoration: none; }
             <div class="getzip">
               <a class="zipbtn" id="zipNW" href="https://www.scentsports.nz/login/orgresourcefiles/noseworkresultsfiles.zip" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download the Nosework results files (.zip)</a>
               <a class="zipbtn" id="zipBH" href="https://www.scentsports.nz/login/orgresourcefiles/buriedhideresultsfiles.zip" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download the Buried Hides results files (.zip)</a>
+              <!-- Lost Item Recovery: the SSANZ members-area download (owner, 24 Dec 2026). It downloads as a .zip.gz, which this page reads as it is. -->
+              <a class="zipbtn" id="zipLIR" hidden href="https://www.scentsports.nz/filedownload.php?type=5&amp;fileid=70&amp;gzip=1" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download the Lost Item Recovery results files (.zip)</a>
             </div>
           </div>
         </div>
@@ -509,6 +511,15 @@ const ORGANISATIONS = [
 const SPORTS = {
   NW: { name: "Nosework", file: "Nosework" },
   BH: { name: "Buried Hides", file: "BuriedHide" },
+  LIR: { name: "Lost Item Recovery", file: "LostItemRecovery" },   // Rev1.0 sheets, Dec 2026
+};
+// The sport's name in messages: "Nosework", "Buried Hides", "Lost Item Recovery".
+const sportName = code => (SPORTS[code] || {}).name || code;
+/* Lost Item Recovery: the items on the SSANZ results sheets' Item drop-down (Rev1.0), by level. The item each handler
+   chose (on the trial tab) is matched to these, ignoring capitals and spaces, and written in the sheet's own spelling. */
+const LIR_ITEMS = {
+  Novice: ["Ankle Sock", "Glove", "Toothbrush", "Comb", "Set of Keys", "Spoon"],
+  Intermediate: ["Wallet", "Hat", "Lid", "Pill Bottle", "Bangle", "Bulldog Clip", "Single Key", "ID Card"],
 };
 const LEVELS = { Nov: "Novice", Int: "Intermediate", Adv: "Advanced", Exc: "Excellent", Pre: "Premium" };
 const VARIANTS = { S: "Sand", W: "Water" };
@@ -518,6 +529,7 @@ const VARIANTS = { S: "Sand", W: "Water" };
 const SHEET_LABELS = {
   org: "Org. Name:", date: "Date:", orgId: "Org. Ref. ID:", venue: "Venue:", trialNo: "Trial #:", type: "Type:", judge: "Judge:",
   dogNo: "Dog No.", dogName: "Dog Name", handlerId: "Handler ID", handlerName: "Handler Name", level: "Level",
+  item: "Item",   // Lost Item Recovery sheets only
 };
 /* Search columns on the Nosework sheet, by the heading above the judge's box. */
 const SECTIONS = [
@@ -609,7 +621,7 @@ function parseClass(code) {
   if (!m) return null;
   const sport = m[1].toUpperCase(), lv = Object.keys(LEVELS).find(k => k.toLowerCase() === m[2].toLowerCase());
   const variant = m[3] ? VARIANTS[m[3].toUpperCase()] : "";
-  const name = [sport === "NW" ? "Nosework" : sport === "BH" ? "Buried Hides" : "Lost Item Recovery", LEVELS[lv], variant].filter(Boolean).join(" ");
+  const name = [sportName(sport), LEVELS[lv], variant].filter(Boolean).join(" ");
   return { code: String(code).trim(), sport, level: LEVELS[lv], variant, trial: Number(m[4]), name };
 }
 
@@ -660,9 +672,9 @@ function sectionOf(text) {
 function mapJudges(copies, columns, sport) {
   const list = (copies || []).map((c, k) => ({ n: k + 1, text: norm(c.text), judge: norm(c.judge) }));
   const judges = {}, from = {}, notes = [];
-  if (sport === "BH") {
+  if (sport === "BH" || sport === "LIR") {   // one Judge box for the class
     const names = [...new Map(list.filter(x => x.judge).map(x => [x.judge.toLowerCase(), x.judge])).values()];
-    judges.BH = names.join(", "); from.BH = list.length ? "the class's search" + (list.length > 1 ? "es" : "") : "";
+    judges[sport] = names.join(", "); from[sport] = list.length ? "the class's search" + (list.length > 1 ? "es" : "") : "";
     return { judges, from, notes };
   }
   const extra = [];
@@ -818,9 +830,9 @@ function readSettings(rows) {
 /* A trial tab's dogs: [{ handlerNo, handler, dogNo, dog }]. */
 function tabDogs(rows) {
   const head = (rows[0] || []).map(lower), at = n => head.indexOf(n.toLowerCase());
-  const c = { hn: at("Handler Number"), h: at("Handler"), dn: at("Dog No"), d: at("Dog Pet Name") };
+  const c = { hn: at("Handler Number"), h: at("Handler"), dn: at("Dog No"), d: at("Dog Pet Name"), it: at("Item") };
   return rows.slice(1).map(r => r || []).filter(r => !isBlank(r[c.h]) || !isBlank(r[c.d]))
-    .map(r => ({ handlerNo: c.hn < 0 ? "" : norm(r[c.hn]), handler: norm(r[c.h]), dogNo: c.dn < 0 ? "" : norm(r[c.dn]), dog: norm(r[c.d]) }));
+    .map(r => ({ handlerNo: c.hn < 0 ? "" : norm(r[c.hn]), handler: norm(r[c.h]), dogNo: c.dn < 0 ? "" : norm(r[c.dn]), dog: norm(r[c.d]), item: c.it < 0 ? "" : norm(r[c.it]) }));
 }
 /* workbook → { settings, docs, classes: [{ tab, cls, pc, dogs, saved }] } or throws "message|fix". */
 function readTrial(wb) {
@@ -878,11 +890,12 @@ async function readTemplate(file) {
   for (let r = head + 1; r <= rows.length; r++) { if (isBlank((rows[r - 1] || [])[cols.level - 1])) break; dataRows.push(r); }
   if (!dataRows.length) throw new Error(`“${file.name}” has no rows for dogs.|Use the results sheet from the current SSANZ zip.`);
   const level = norm(rows[dataRows[0] - 1][cols.level - 1]);
-  const sport = headRow.includes("Type") || cells.type ? "BH" : "NW";
+  const sport = headRow.includes(SHEET_LABELS.item) ? "LIR" : headRow.includes("Type") || cells.type ? "BH" : "NW";
+  if (sport === "LIR") cols.item = colOf(SHEET_LABELS.item);
   // Judges: the row with "Judge:", columns from the search headings in the row above.
   const jl = find(SHEET_LABELS.judge, head), judgeCells = {};
   if (jl) {
-    if (sport === "BH") judgeCells.BH = colName(jl.col + 1) + jl.row;
+    if (sport === "BH" || sport === "LIR") judgeCells[sport] = colName(jl.col + 1) + jl.row;
     else (rows[jl.row - 2] || []).forEach((v, i) => {
       if (i + 1 <= jl.col) return;
       const s = SECTIONS.find(x => x.re.test(norm(v)));
@@ -1043,9 +1056,9 @@ function planSheet(job) {
   const { tpl, cls, form } = job;
   const stops = [], warns = [], values = {};
   const dogs = orderDogs(job.dogs).map(d => ({ ...d, handler: fixedName(form, "handler", d.handler), dog: fixedName(form, "dog", d.dog) }));
-  if (!tpl) stops.push({ text: `There's no ${cls.pc ? cls.pc.name : cls.cls} results sheet yet.`, fix: `Drop the SSANZ ${cls.pc && cls.pc.sport === "BH" ? "Buried Hides" : "Nosework"} results files zip.` });
+  if (!tpl) stops.push({ text: `There's no ${cls.pc ? cls.pc.name : cls.cls} results sheet yet.`, fix: `Drop the SSANZ ${sportName(cls.pc ? cls.pc.sport : "NW")} results files zip.` });
   if (tpl && cls.pc && (tpl.sport !== cls.pc.sport || lower(tpl.level) !== lower(cls.pc.level)))
-    stops.push({ text: `The results sheet added is for ${tpl.sport === "BH" ? "Buried Hides" : "Nosework"} ${tpl.level}, but ${cls.tab} is ${cls.pc.name}.`, fix: "Drop the SSANZ zip so the page can pick the right level." });
+    stops.push({ text: `The results sheet added is for ${sportName(tpl.sport)} ${tpl.level}, but ${cls.tab} is ${cls.pc.name}.`, fix: "Drop the SSANZ zip so the page can pick the right level." });
   if (tpl && tpl.used) stops.push({ text: `“${tpl.name}” already has dogs on it.`, fix: "Use a blank results sheet: drop the SSANZ zip again." });
   const org = form.org;
   if (!org || isBlank(org.name)) stops.push({ text: "Choose the organisation running the trial.", fix: "" });
@@ -1060,7 +1073,13 @@ function planSheet(job) {
   if (!dogs.length) stops.push({ text: `${cls.tab} has no dogs.`, fix: "" });
   const extra = tpl ? Math.max(0, dogs.length - tpl.capacity) : 0;
   if (extra) warns.push({ type: "info", text: `${cls.tab} has ${dogs.length} teams and the SSANZ results sheet has room for ${tpl.capacity}, so ${extra} more ${extra === 1 ? "row is" : "rows are"} added for you, with the same formulas.`, fix: "" });
-  if (cls.pc && cls.pc.sport === "LIR") stops.push({ text: "Lost Item Recovery results sheets aren't available yet.", fix: "" });
+  // Lost Item Recovery: each team's item, in the results sheet's own spelling (Trial Lists makes sure every team has one).
+  const itemList = tpl && tpl.sport === "LIR" ? (LIR_ITEMS[tpl.level] || []) : [];
+  const sheetItem = v => itemList.find(x => lower(x).replace(/\s+/g, "") === lower(v).replace(/\s+/g, "")) || "";
+  if (itemList.length) dogs.forEach(d => {
+    if (isBlank(d.item)) stops.push({ text: `${d.handler} & ${d.dog} has no item.`, fix: "Choose it in Trial Lists (Make changes), then go through Trial Documents again so the trial tabs are up to date." });
+    else if (!sheetItem(d.item)) stops.push({ text: `${d.handler} & ${d.dog}: “${d.item}” isn't one of the ${tpl.level} items on the results sheet (${itemList.join(", ")}).`, fix: "Correct the item in Trial Lists (Make changes)." });
+  });
   const judgeKeys = tpl ? Object.keys(tpl.judgeCells) : [];
   const blankJudges = judgeKeys.filter(k => isBlank(form.judges[k]));
   if (tpl && blankJudges.length) warns.push({ text: `No judge for ${blankJudges.map(k => (SECTIONS.find(s => s.key === k) || { label: "the class" }).label.toLowerCase()).join(", ")}.`, fix: "Type it in step 2, or leave it blank to fill in on the sheet." });
@@ -1083,6 +1102,7 @@ function planSheet(job) {
       values[at(tpl.cols.dogName)] = { s: d.dog };
       if (!isBlank(d.handlerNo)) values[at(tpl.cols.handlerId)] = id(d.handlerNo);
       values[at(tpl.cols.handlerName)] = { s: d.handler };
+      if (tpl.cols.item && sheetItem(d.item)) values[at(tpl.cols.item)] = { s: sheetItem(d.item) };   // Lost Item Recovery
     });
   }
   return { stops, warns, values, dogs, extra };
@@ -1178,7 +1198,7 @@ async function addFiles(fileList) {
   for (const f of fileList) {
     try {
       const parts = await unpack(f.name, new Uint8Array(await f.arrayBuffer()));
-      if (!parts.length) { problems.push({ text: `“${f.name}” has no results sheets in it.`, fix: "Drop the Nosework or Buried Hides results files zip from the SSANZ website." }); continue; }
+      if (!parts.length) { problems.push({ text: `“${f.name}” has no results sheets in it.`, fix: "Drop the Nosework, Buried Hides or Lost Item Recovery results files zip from the SSANZ website." }); continue; }
       for (const p of parts) {
         const zip = p.zip || await JSZip.loadAsync(p.bytes);
         p.zip = zip;
@@ -1226,7 +1246,7 @@ function formFor(c) {
   const t = trial(), tpl = c.pc ? S.templates.get(tplKey(c.pc.sport, c.pc.level)) : null;
   const org = t.org ? { ...t.org } : null;
   if (org && !org.own && !ORGANISATIONS.some(([, id]) => id === org.id)) org.own = true;
-  const columns = tpl ? Object.keys(tpl.judgeCells) : (c.pc && c.pc.sport === "BH" ? ["BH"] : ["CS", "IS", "ES", "VS", ...(c.pc && /Excellent|Premium/.test(c.pc.level) ? ["OS1"] : []), ...(c.pc && c.pc.level === "Premium" ? ["OS2"] : [])]);
+  const columns = tpl ? Object.keys(tpl.judgeCells) : (c.pc && (c.pc.sport === "BH" || c.pc.sport === "LIR") ? [c.pc.sport] : ["CS", "IS", "ES", "VS", ...(c.pc && /Excellent|Premium/.test(c.pc.level) ? ["OS1"] : []), ...(c.pc && c.pc.level === "Premium" ? ["OS2"] : [])]);
   const mj = mapJudges(c.saved.copies, columns, c.pc ? c.pc.sport : "NW");
   return S.forms[c.tab] = { org, date: c.saved.date || "", venue: c.saved.venue || "", trialNo: fixTrialNo(c.saved.trialNo || "", org ? org.id : ""), judges: mj.judges, from: mj.from, judgeNotes: mj.notes, columns, fixes: {}, trialNoOk: false };
 }
@@ -1240,21 +1260,21 @@ function render() {
   $("rowZip").classList.toggle("ok", S.templates.size > 0);
   const tlist = [...S.templates.values()].sort((a, b) => a.sport.localeCompare(b.sport) || a.level.localeCompare(b.level));
   $("zipState").textContent = tlist.length
-    ? tlist.map(x => `${x.sport === "BH" ? "Buried Hides" : "Nosework"} ${x.level}${x.rev ? ` (Rev ${x.rev})` : ""}`).join(" · ")
+    ? tlist.map(x => `${sportName(x.sport)} ${x.level}${x.rev ? ` (Rev ${x.rev})` : ""}`).join(" · ")
     : "Not added yet.";
   $("resultTitle").textContent = real ? "Your results sheets" : "Example";
   $("resultTag").textContent = real ? "Your file" : "Example data";
   $("resultTag").hidden = true;
 
   // Classes
-  if (!t.classes.some(c => c.tab === S.pick)) S.pick = (t.classes.find(c => c.pc && c.pc.sport !== "LIR") || t.classes[0] || {}).tab || "";
+  if (!t.classes.some(c => c.tab === S.pick)) S.pick = (t.classes.find(c => c.pc) || t.classes[0] || {}).tab || "";
   const ul = $("classes"); ul.textContent = "";
   t.classes.forEach(c => {
     const tpl = c.pc ? S.templates.get(tplKey(c.pc.sport, c.pc.level)) : null;
     const f = c.saved, bits = [`${c.dogs.length} ${c.dogs.length === 1 ? "team" : "teams"}`];
     if (f.date) bits.push(longDate(f.date));
     if (f.trialNo) bits.push(`Trial # ${f.trialNo}`);
-    const need = !c.pc ? "Not a class tab" : c.pc.sport === "LIR" ? "No SSANZ results sheet yet" : tpl ? `${tpl.sport === "BH" ? "Buried Hides" : "Nosework"} ${tpl.level} sheet ready` : `Needs the SSANZ ${c.pc.sport === "BH" ? "Buried Hides" : "Nosework"} zip`;
+    const need = !c.pc ? (/^Sp[1-9]-[1-9]/i.test(c.cls) ? "Novelty event: no results sheet" : "Not a class tab") : tpl ? `${sportName(tpl.sport)} ${tpl.level} sheet ready` : `Needs the SSANZ ${sportName(c.pc.sport)} zip`;
     ul.append(el("li", {}, el("label", {},
       el("input", { type: "radio", name: "cls", value: c.tab, checked: c.tab === S.pick, onchange: () => { S.pick = c.tab; render(); } }),
       el("span", { class: "ctext" },
@@ -1274,7 +1294,7 @@ function trialGaps() {
   if (!S.trial) return [];
   const out = [];
   if (!S.trial.org) out.push("Organisation: not chosen");
-  S.trial.classes.filter(c => c.pc && c.pc.sport !== "LIR").forEach(c => {
+  S.trial.classes.filter(c => c.pc).forEach(c => {
     const g = [], s = c.saved;
     if (!s.date) g.push("date");
     if (!String(s.venue || "").trim()) g.push("venue");
@@ -1312,20 +1332,22 @@ function syncRS() {
   ["step2", "step3", "step4", "step5"].forEach(id => $(id).classList.toggle("locked", !real));
   $("step5").classList.toggle("now", real && !doneNow);
   // One ZIP per sport at this trial (Nosework, Buried Hides). The box stays until every sport's ZIP is in.
-  const sports = new Set(S.trial ? S.trial.classes.filter(c => c.pc && c.pc.sport !== "LIR").map(c => c.pc.sport) : []);
+  const sports = new Set(S.trial ? S.trial.classes.filter(c => c.pc).map(c => c.pc.sport) : []);
   const have = new Set([...S.templates.values()].map(x => x.sport));
   const missing = [...sports].filter(s => !have.has(s));
   $("zipBox").hidden = (!!S.trial && S.templates.size > 0 && !missing.length) || gaps.length > 0;
   $("zipNW").hidden = (sports.size > 0 && !sports.has("NW")) || have.has("NW");
   $("zipBH").hidden = (sports.size > 0 && !sports.has("BH")) || have.has("BH");
-  const both = sports.has("NW") && sports.has("BH");
-  $("zipStep2Text").textContent = both
-    ? "They're in your Downloads folder, named like “noseworkresultsfiles.zip” and “buriedhideresultsfiles.zip”. Your trial has both sports, so it needs both ZIPs: drop them in together or one after the other. Don't unzip them first."
-    : `It's in your Downloads folder, named like “${sports.has("BH") ? "buriedhideresultsfiles" : "noseworkresultsfiles"}.zip”. Don't unzip it first.`;
+  $("zipLIR").hidden = !sports.has("LIR") || have.has("LIR");   // only offered when the trial has Lost Item Recovery
+  const zipNames = { NW: "noseworkresultsfiles.zip", BH: "buriedhideresultsfiles.zip", LIR: "lostitemrecoveryresultsfiles-rev1.0.zip.gz" };
+  const want = sports.size ? [...sports] : ["NW"];
+  $("zipStep2Text").textContent = want.length > 1
+    ? `They're in your Downloads folder, named like ${want.map(k => `“${zipNames[k]}”`).join(" and ")}. Your trial has ${want.length === 2 ? "both" : "these"} sports, so it needs ${want.length === 2 ? "both" : "all"} ZIPs: drop them in together or one after the other. Don't unzip them first.`
+    : `It's in your Downloads folder, named like “${zipNames[want[0]]}”. Don't unzip it first.`;
   // The SSANZ ZIP has one Buried Hides file per level, so say Sand / Water is taken care of (only when the trial has a Sand or Water class: Novice and Intermediate; higher levels combine both).
   $("sandWaterNote").hidden = !(have.has("BH") && S.trial && S.trial.classes.some(c => c.pc && c.pc.sport === "BH" && c.pc.variant));
   $("rowZip").classList.toggle("ok", S.templates.size > 0 && !missing.length);
-  if (S.trial && have.size && missing.length) $("zipState").textContent += ` · still needed: the ${missing.map(s => s === "BH" ? "Buried Hides" : "Nosework").join(" and ")} ZIP`;
+  if (S.trial && have.size && missing.length) $("zipState").textContent += ` · still needed: the ${missing.map(sportName).join(" and ")} ZIP`;
   const c = real ? current() : null;
   $("downloadText").textContent = c ? `Download the results sheet for ${className(c, trial())}` : "Download results sheet";
 }
@@ -1364,7 +1386,7 @@ function renderForm() {
   const box = $("judges"); box.textContent = "";
   form.columns.forEach(k => {
     const s = SECTIONS.find(x => x.key === k);
-    const label = k === "BH" ? "Judge" : s.label;
+    const label = k === "BH" || k === "LIR" ? "Judge" : s.label;
     const id = "j" + k;
     box.append(el("label", { class: "field", for: id },
       el("span", {}, label, form.from[k] ? el("span", { class: "from", text: ` · from ${form.from[k]}` }) : null),
@@ -1375,9 +1397,11 @@ function renderForm() {
   const dogs = orderDogs(c.dogs).map(d => ({ ...d, handler: fixedName(form, "handler", d.handler), dog: fixedName(form, "dog", d.dog) })), cap = tpl ? tpl.capacity : 0;
   $("dogsHelp").textContent = `${dogs.length} ${dogs.length === 1 ? "team" : "teams"} ${S.order === "run" ? "in running order (as on the trial tab)" : "in alphabetical order of handler's first name"}, as they'll appear on the sheet${cap ? (dogs.length > cap ? ` (the sheet has room for ${cap}; ${dogs.length - cap} more ${dogs.length - cap === 1 ? "row is" : "rows are"} added)` : ` (room for ${cap})`) : ""}.`;
   const table = $("dogs"); table.textContent = "";
-  table.append(el("thead", {}, el("tr", {}, ["", "Dog No.", "Dog Name", "Handler ID", "Handler Name"].map(h => el("th", { text: h })))));
+  const lir = !!(c.pc && c.pc.sport === "LIR");   // Lost Item Recovery: show each team's item too (it goes in the sheet's Item column)
+  table.append(el("thead", {}, el("tr", {}, ["", "Dog No.", "Dog Name", "Handler ID", "Handler Name", ...(lir ? ["Item"] : [])].map(h => el("th", { text: h })))));
   table.append(el("tbody", {}, dogs.map((d, i) => el("tr", {},
-    el("td", { class: "num", text: String(i + 1) }), el("td", { text: d.dogNo }), el("td", { text: d.dog }), el("td", { text: d.handlerNo }), el("td", { text: d.handler })))));
+    el("td", { class: "num", text: String(i + 1) }), el("td", { text: d.dogNo }), el("td", { text: d.dog }), el("td", { text: d.handlerNo }), el("td", { text: d.handler }),
+    lir ? el("td", { text: d.item || "" }) : null))));
   renderChecks();
 }
 
@@ -1475,7 +1499,7 @@ $("download").addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     status("");
     S.done.add(S.pick); render();
-    const left = trial().classes.filter(c => c.pc && c.pc.sport !== "LIR" && !S.done.has(c.tab)).length;
+    const left = trial().classes.filter(c => c.pc && !S.done.has(c.tab)).length;
     $("downloadNote").textContent = `✓ Saved “${a.download}” in your Downloads folder. ` + (left ? `Choose the next class in step 2 (${left} still to do).` : "That's every class done.");
     if (left) setTimeout(() => $("step2").scrollIntoView({ behavior: "smooth", block: "start" }), 1200);
   } catch (e) {

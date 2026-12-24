@@ -564,6 +564,9 @@ function parseFileName(name, whats) {
    Column headings looked for in row 1 (compared in lower case). PHONE_HEADERS: the first one found is used.
    OUT_SHEET: the tab name for an "all entries" list.
    TRIAL_RE: what counts as a trial column (letters then one digit 1-9, e.g. NWAdv1). Keep the same as Trial Lists.
+   ITEM_RE: columns that look like trials but aren't: the Lost Item Recovery item chosen (LIRNovItem1, LIRIntItem2).
+   NOVELTY_RE: Novelty event columns, Sp<event>-<trial> (e.g. Sp1-2 = Novelty event 1 in trial 2). They have no
+   regulations; the website download names them only by this code.
    TYPE_NAMES / LEVEL_NAMES / SURFACE_NAMES: turn codes into words for the page, e.g. NWAdv1 -> "Nosework Advanced – Trial 1".
    Add new codes here (e.g. a new level) and they appear with proper names; unknown codes still work, shown as the code. */
 const EMAIL_HEADER = "entry email";
@@ -571,6 +574,10 @@ const NAME_HEADER = "entry full name";
 const PHONE_HEADERS = ["entry phone", "phone"];
 const OUT_SHEET = "Emails";
 const TRIAL_RE = /^[A-Za-z]+[1-9]$/;               // e.g. NWAdv1, BHNovS2 (same rule as Trial Lists)
+const ITEM_RE = /Item[1-9]$/i;                     // LIRNovItem1: the item chosen, not a trial
+const NOVELTY_RE = /^Sp([1-9])-([1-9])$/;          // Sp1-2: Novelty event 1, trial 2
+/* Is this column heading a trial? (NW / BH / LIR classes and Novelty events; not LIR item columns) */
+const isTrialColumn = h => (TRIAL_RE.test(h) && !ITEM_RE.test(h)) || NOVELTY_RE.test(h);
 const TYPE_NAMES = { NW: "Nosework", BH: "Buried Hides", LIR: "Lost Item Recovery" };
 const LEVEL_NAMES = { Nov: "Novice", Int: "Intermediate", Adv: "Advanced", Exc: "Excellent", Pre: "Premium" };
 const SURFACE_NAMES = { S: "Sand", W: "Water" };
@@ -593,8 +600,10 @@ function phoneNumber(v) {
   return "+64" + d.replace(/^0/, "");                  // 021 792 551, 021-792551, or 21792551 (zero lost) → +6421792551
 }
 
-/* "NWAdv1" → "Nosework Advanced – Trial 1"; unknown codes → null. */
+/* "NWAdv1" → "Nosework Advanced – Trial 1", "Sp1-2" → "Novelty event 1 – Trial 2"; unknown codes → null. */
 function trialLabel(code) {
+  const n = String(code).match(NOVELTY_RE);
+  if (n) return `Novelty event ${n[1]} – Trial ${n[2]}`;
   const m = String(code).match(/^(NW|BH|LIR)(Nov|Int|Adv|Exc|Pre)(S|W)?([1-9])$/);
   if (!m) return null;
   const parts = [TYPE_NAMES[m[1]], LEVEL_NAMES[m[2]]];
@@ -607,7 +616,7 @@ function findTrialColumns(rows) {
   const header = (rows[0] || []).map(h => String(h ?? "").trim());
   const cols = [];
   header.forEach((h, i) => {
-    if (!TRIAL_RE.test(h)) return;
+    if (!isTrialColumn(h)) return;
     let count = 0;
     for (const r of rows.slice(1)) if (r && entered(r[i])) count++;
     if (count) cols.push({ index: i, code: h, count, trial: Number(h.slice(-1)), name: trialLabel(h) });

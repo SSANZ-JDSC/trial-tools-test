@@ -458,6 +458,19 @@ button.linkish.danger { color: var(--stop); }
       <button class="primary" type="button" id="handlerGo" disabled>Make the trial spreadsheet</button>
     </div>
   </section>
+  <!-- First drop: Lost Item Recovery teams with no item chosen. SSANZ won't accept the item on the day, so the
+       trial tabs (running orders) aren't made until every one has an item (owner, Dec 2026). -->
+  <section class="panel" id="itemStart" hidden aria-live="polite">
+    <h2>Lost Item Recovery: choose the missing items</h2>
+    <p class="note" id="itemStartFile"></p>
+    <p>These teams are entered in a Lost Item Recovery trial but no item was chosen on their entry. Contact each handler to find out which item their dog will search for, then choose it here. Running orders can't be made until every team has an item, because the item can't be given on the day.</p>
+    <ol class="qlist" id="itemList"></ol>
+    <ul class="msgs" id="itemMsgs"></ul>
+    <div class="actions">
+      <button class="primary" type="button" id="itemGo" disabled>Make the trial spreadsheet</button>
+    </div>
+    <p class="note">Not heard back yet? Save nothing for now: drop the download in again once you know the items. Each item you choose goes on the Master List, highlighted yellow.</p>
+  </section>
   <!-- First drop: the Yes/No question about aligning Buried Hides Sand and Water running orders. -->
   <section class="panel" id="alignStart" hidden aria-live="polite">
     <h2>Buried Hides: would you like to align Sand and Water running orders?</h2>
@@ -603,6 +616,7 @@ button.linkish.danger { color: var(--stop); }
           <button type="button" class="small" id="oStartGo">Start there</button>
           <span class="sep" aria-hidden="true"></span>
           <button type="button" class="small" id="oReverse">Reverse the order</button>
+          <button type="button" class="small" id="oGroupItem" hidden title="Lost Item Recovery: put teams searching for the same item together, in the order of the regulations. Teams keep their order within each item.">Group by item</button>
         </div>
         <div class="otools" role="group" aria-label="Team numbers">
           <label for="oFirst">Number the teams from <input type="number" id="oFirst" min="1" step="1" inputmode="numeric" value="1"></label>
@@ -691,7 +705,7 @@ button.linkish.danger { color: var(--stop); }
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="table-box">
       <table>
-        <thead><tr><th>Entry ID</th><th>Handler No</th><th>Handler</th><th title="Not in the spreadsheet: the handler's place in the other trials">Also in</th><th>Phone</th><th>Dog No</th><th>Dog Pet Name</th><th>Dog Breed</th><th>Comments</th></tr></thead>
+        <thead><tr><th>Entry ID</th><th>Handler No</th><th>Handler</th><th title="Not in the spreadsheet: the handler's place in the other trials">Also in</th><th>Phone</th><th>Dog No</th><th>Dog Pet Name</th><th>Dog Breed</th><th id="itemHead" hidden>Item</th><th>Comments</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -881,19 +895,44 @@ function excelSafe(wb) {
 // MASTER / SETTINGS_TAB: tab names. Changing them would stop older trial files being recognised.
 // TRIAL_HEADERS: the columns on each trial tab, in order. The older header lists below let files from earlier
 // versions of the tool still be read: don't delete them.
-const TOOL = { name: "Trial Lists", version: "5.12" };
+const TOOL = { name: "Trial Lists", version: "5.13" };   // 5.13: Lost Item Recovery (Item column, items required) and Novelty events (Dec 2026)
 const MASTER = "Master List";
 const SETTINGS_TAB = "Tool Settings";
 const ID_HEAD = "Entry ID", STATUS_HEAD = "Status";
 const TRIAL_HEADERS = ["Entry ID", "Handler Number", "Handler", "Phone", "Dog No", "Dog Pet Name", "Dog Breed", "Comments"];
 const V51_HEADERS = ["Entry ID", "Handler Number", "Handler", "Dog No", "Dog Pet Name", "Dog Breed", "Comments"];   // trial tabs from versions 5.0–5.1 (no Phone)
 /* The order of an entry's values in the code (Phone last, so older tabs read the same way). Columns on the tab follow TRIAL_HEADERS. */
-const VALUE_FIELDS = ["Handler Number", "Handler", "Dog No", "Dog Pet Name", "Dog Breed", "Comments", "Phone"];
+const VALUE_FIELDS = ["Handler Number", "Handler", "Dog No", "Dog Pet Name", "Dog Breed", "Comments", "Phone", "Item"];
+// Lost Item Recovery trial tabs: the same columns plus the item the handler chose, after Dog Breed.
+const LIR_HEADERS = ["Entry ID", "Handler Number", "Handler", "Phone", "Dog No", "Dog Pet Name", "Dog Breed", "Item", "Comments"];
+// The columns for a new tab of this trial.
+const headersFor = T => isLIR(T) ? LIR_HEADERS : TRIAL_HEADERS;
 const OUT_HEADERS = ["Handler Number", "Handler", "Dog No", "Dog Pet Name", "Dog Breed", "Comments"];  // trial tabs from versions 1–4
 const OLD_HEADERS = ["Handler", "Dog Pet Name", "Dog Breed", "Comments"];                               // trial tabs from version 1
 /* A trial column is a class code followed by the trial number, e.g. NWAdv1, BHNovS2.
    Sp1-1 (hyphen) and "NWAdv Qual@export" (space) don't match. */
 const TRIAL_RE = /^[A-Za-z]+[1-9]$/;
+/* Lost Item Recovery and Novelty events (Dec 2026).
+   ITEM_RE: columns that look like trials but hold the LIR item each handler chose (LIRNovItem1, LIRIntItem2).
+   NOVELTY_RE: Novelty event columns Sp<event>-<trial> (Sp1-2 = Novelty event 1 in trial 2). No regulations;
+   the user types the title for running orders in Trial Documents.
+   LIR_ITEMS: the items for each level, in the order of the regulations and the website. The first draw groups an
+   LIR trial by item in this order (random within each item). Spellings match the SSANZ results sheets. */
+const ITEM_RE = /Item[1-9]$/i;
+const NOVELTY_RE = /^Sp[1-9]-[1-9]$/i;
+const LIR_ITEMS = {
+  Nov: ["Ankle Sock", "Glove", "Toothbrush", "Comb", "Set of Keys", "Spoon"],
+  Int: ["Wallet", "Hat", "Lid", "Pill Bottle", "Bangle", "Bulldog Clip", "Single Key", "ID Card"],
+};
+// Is this column heading a trial? (NW / BH / LIR classes and Novelty events; not the LIR item columns)
+const isTrialColumn = h => (TRIAL_RE.test(h) && !ITEM_RE.test(h)) || NOVELTY_RE.test(h);
+// Is this a Lost Item Recovery trial (LIRNov1, LIRInt2, or a tab named after one)?
+const isLIR = T => /^LIR(Nov|Int|Adv|Exc|Pre)[1-9]/i.test(norm(T));
+const isNovelty = T => /^Sp[1-9]-[1-9]/i.test(norm(T));
+// "LIRNov2" → "LIRNovItem2": the column on the download holding that trial's item.
+const itemColumnName = T => norm(T).replace(/^(LIR[A-Za-z]{3})([1-9]).*$/i, "$1Item$2");
+// The items allowed in an LIR trial ([] if not LIR or a level without a list yet).
+const itemsFor = T => { const m = /^LIR(Nov|Int|Adv|Exc|Pre)/i.exec(norm(T)); return m ? LIR_ITEMS[m[1].charAt(0).toUpperCase() + m[1].slice(1, 3).toLowerCase()] || [] : []; };
 const SKIP_TABS = new Set(["paid", "part paid", "not paid", "emails", MASTER.toLowerCase(), SETTINGS_TAB.toLowerCase()]);
 const SETTINGS_NOTE = "Used by the SSANZ Trial Tool. Please don't edit or delete this tab.";
 // Settings are stored as text split over several cells, because one Excel cell holds at most 32,767 characters.
@@ -1028,7 +1067,10 @@ function columns(header) {
     handlerNo: col("Handler Number"), handler: col("Handler"), dogNo: col("Dog No"), pet: col("Dog Pet Name"),
     breed: col("Dog Breed"), comments: col("Comments"), phone: col("Entry Phone") >= 0 ? col("Entry Phone") : col("Phone"),
     email: col("Entry Email"),
-    trials: (header || []).map((x, i) => ({ name: norm(x), i })).filter(c => TRIAL_RE.test(c.name)),
+    trials: (header || []).map((x, i) => ({ name: norm(x), i })).filter(c => isTrialColumn(c.name)),
+    // LIR trial → its item column, e.g. { LIRNov1: 23 }
+    items: Object.fromEntries((header || []).map((x, i) => [norm(x), i]).filter(([n]) => ITEM_RE.test(n) && /^LIR/i.test(n))
+      .map(([n, i]) => [n.replace(/Item([1-9])$/i, "$1"), i])),
   };
 }
 // Does this tab look like an entries download? It needs Handler and Dog Pet Name columns and at least one trial column.
@@ -1043,8 +1085,12 @@ function looksLikeEntries(rows) {
 function buildMaster(sheet1) {
   const header = [ID_HEAD, ...(sheet1[0] || []).map(norm), STATUS_HEAD];
   const rows = [];
+  // The download ends with a totals row that belongs to nobody (no person, dog or email): it isn't an entry, so it's left off.
+  const who = ["entry username", "entry full name", "entry email", "handler", "handler number", "dog pet name", "dog no", "dog full name"]
+    .map(h => (sheet1[0] || []).map(x => String(x ?? "").trim().toLowerCase()).indexOf(h)).filter(k => k >= 0);
   sheet1.forEach((r, i) => {
     if (i === 0 || !r || r.every(isBlank)) return;
+    if (who.length && who.every(k => isBlank(r[k]))) return;   // totals row
     rows.push({ sourceRow: i + 1, cells: [entryId(i + 1), ...r.map(v => v ?? ""), ...Array(Math.max(0, header.length - 2 - r.length)).fill(""), ""] });
   });
   return { header, rows };
@@ -1068,11 +1114,15 @@ function readMaster(rows) {
     const marks = Object.fromEntries(c.trials.filter(t => notEntered(r[t.i])).map(t => [t.name, norm(r[t.i])]));
     const content = r.some((v, k) => k !== c.id && k !== c.status && !isBlank(v));
     if (!content) return;
+    // A totals row (no person, dog or email) from an older Master List: not an entry.
+    if ([c.handler, c.pet, c.handlerNo, c.dogNo, c.email].every(k => k < 0 || isBlank(r[k]))) return;
     let id = get(c.id).toUpperCase();
     const e = {
       id, row: i + 1, status: get(c.status), withdrawn: /^withdrawn$/i.test(get(c.status)),
       values: [get(c.handlerNo), get(c.handler), get(c.dogNo), get(c.pet), get(c.breed), c.comments < 0 ? "" : reactivity(r[c.comments]), c.phone < 0 ? "" : phoneNumber(r[c.phone])],
       trials, marks, cells: r, isLate: false,
+      // LIR: the item chosen for each trial, e.g. { LIRNov1: "Ankle Sock" }
+      items: Object.fromEntries(Object.entries(c.items).map(([T, k]) => [T, norm(r[k])])),
     };
     if (!id) {
       e.id = lateId(++maxLate); e.isLate = true; e.newId = true;
@@ -1089,6 +1139,26 @@ function readMaster(rows) {
   return { entries, problems: problems.concat(info), trials: c.trials.map(t => t.name), late, columns: c };
 }
 
+/* An entry's values on a tab of trial T: LIR tabs add the item chosen for that trial (VALUE_FIELDS "Item"). */
+const rowValues = (e, T) => isLIR(T) ? [...e.values.slice(0, 7), ((e.items || {})[trialOf(T)] || "")] : e.values;
+// "LIRNov1-a" or "LIRNov1 Sat" → "LIRNov1"
+const trialOf = T => (/^[A-Za-z]+[1-9]/.exec(norm(T)) || [norm(T)])[0];
+/* A random order; LIR trials grouped by item in the regulations' order (random within each item), owner Dec 2026.
+   Items not on the list (and any blank) go last. */
+function drawOrder(list, T, rand = randomInt) {
+  if (!isLIR(T)) return shuffle(list, rand);
+  const items = itemsFor(T), item = e => lower((e.items || {})[trialOf(T)]);
+  const rank = e => { const k = items.findIndex(x => lower(x) === item(e)); return k < 0 ? items.length : k; };
+  return shuffle(list, rand).map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || item(a.e).localeCompare(item(b.e)) || a.i - b.i).map(x => x.e);
+}
+/* LIR teams with no item chosen, for trials they're entered in: [{ id, e, T }]. SSANZ won't accept the item
+   on the day (owner, Dec 2026), so no running order is made until every one has an item. */
+function missingItems(entries) {
+  const out = [];
+  entries.filter(e => !e.withdrawn).forEach(e => [...e.trials].filter(isLIR).forEach(T => { if (isBlank((e.items || {})[T])) out.push({ id: e.id, e, T }); }));
+  return out;
+}
+
 /* Trial tabs for the first run: one per trial column with entries, each in its own random order. */
 function startTabs(entries, trialNames, rand = randomInt, align = true) {
   const tabs = [];
@@ -1098,7 +1168,7 @@ function startTabs(entries, trialNames, rand = randomInt, align = true) {
     const list = entries.filter(e => !e.withdrawn && e.trials.has(name));
     if (!list.length) return;
     seen.add(name.toLowerCase());
-    tabs.push({ name: name.slice(0, 31), trial: name, rows: shuffle(list, rand).map(e => ({ id: e.id, values: e.values, isNew: false })) });
+    tabs.push({ name: name.slice(0, 31), trial: name, rows: drawOrder(list, name, rand).map(e => ({ id: e.id, values: rowValues(e, name), isNew: false })) });
   });
   // Buried Hides Sand and Water of the same trial: drawn together so teams in both run in the same order
   // (unless the user chose not to align them).
@@ -1116,7 +1186,8 @@ function startTabs(entries, trialNames, rand = randomInt, align = true) {
 /* A handler should never have two dogs in one trial: collect any that do (by Handler Number, else name). */
 function doubles(tabs) {
   const out = [];
-  tabs.forEach(t => {
+  // Lost Item Recovery allows more than one dog per handler (LIR regs 6.6); Novelty events have no rules.
+  tabs.filter(t => !isLIR(t.trial || t.name) && !isNovelty(t.trial || t.name)).forEach(t => {
     const by = new Map();
     t.rows.forEach(r => {
       const k = lower(r.values[0] || r.values[1]);
@@ -1238,7 +1309,8 @@ function readTrialTab(name, rows, trialNames, entries) {
     return out;
   }
   const cols = VALUE_FIELDS.map(at);
-  out.hasPhone = at("Phone") >= 0;   // tabs made before version 5.2 have no Phone column; they're kept that way
+  out.hasPhone = at("Phone") >= 0;
+  out.hasItem = at("Item") >= 0;     // Lost Item Recovery tabs   // tabs made before version 5.2 have no Phone column; they're kept that way
   const ids = new Map();
   rows.forEach((r, i) => {
     if (i === 0 || !r || r.every(isBlank)) return;
@@ -1299,18 +1371,20 @@ function planUpdate(entries, tabs, trialNames, choices = {}, rand = randomInt, o
     const added = entered.filter(e => !have.has(e.id));
     kept.forEach(r => {
       const e = byId.get(r.id);
+      const now = rowValues(e, t.trial);
       VALUE_FIELDS.forEach((label, k) => {
+        if (label === "Item" && !t.hasItem) return;   // only LIR tabs have the item
         if (label === "Comments") return;   // comments are worked out again from the Master List
         if (label === "Phone" && !t.hasPhone) return;   // an older tab without a Phone column
-        if (norm(r.values[k]) !== norm(e.values[k])) diffs.push({ tab: t.name, id: r.id, field: label, was: r.values[k], now: e.values[k] });
+        if (norm(r.values[k]) !== norm(now[k])) diffs.push({ tab: t.name, id: r.id, field: label, was: r.values[k], now: now[k] });
       });
     });
     const mode = choices[t.name] === "random" ? "random" : "keep";
     let rows;
-    if (mode === "random") rows = shuffle(entered, rand).map(e => ({ id: e.id, values: e.values, isNew: false }));
-    else rows = [...kept.map(r => ({ id: r.id, values: byId.get(r.id).values, isNew: false, keepFrom: r.sheetRow })),
-                 ...added.map(e => ({ id: e.id, values: e.values, isNew: true, promoted: e.promotedTo === t.trial }))];
-    return { name: t.name, trial: t.trial, mode, rows, removed, added, changed: diffs.filter(d => d.tab === t.name).length, hasPhone: t.hasPhone };
+    if (mode === "random") rows = drawOrder(entered, t.trial, rand).map(e => ({ id: e.id, values: rowValues(e, t.trial), isNew: false }));
+    else rows = [...kept.map(r => ({ id: r.id, values: rowValues(byId.get(r.id), t.trial), isNew: false, keepFrom: r.sheetRow })),
+                 ...added.map(e => ({ id: e.id, values: rowValues(e, t.trial), isNew: true, promoted: e.promotedTo === t.trial }))];
+    return { name: t.name, trial: t.trial, mode, rows, removed, added, changed: diffs.filter(d => d.tab === t.name).length, hasPhone: t.hasPhone, hasItem: t.hasItem };
   });
   // A linked Sand / Water pair reshuffled: drawn again together.
   out.forEach(t => {
@@ -1324,7 +1398,7 @@ function planUpdate(entries, tabs, trialNames, choices = {}, rand = randomInt, o
   // Trial columns with entries but no tab yet (e.g. a new entry in a new trial) get a new random tab.
   const covered = new Set(out.map(t => t.trial.toLowerCase()).concat(tabs.map(t => t.name.toLowerCase())));
   const newTabs = startTabs(live, trialNames.filter(n => !covered.has(n.toLowerCase())), rand, align)
-    .map(t => ({ ...t, mode: "new", removed: [], added: t.rows, changed: 0, hasPhone: true }));
+    .map(t => ({ ...t, mode: "new", removed: [], added: t.rows, changed: 0, hasPhone: true, hasItem: isLIR(t.trial) }));
   // A new Sand or Water tab whose partner is already there follows the partner's order.
   newTabs.forEach(t => {
     const p = out.find(x => x.name === partnerName(t.name, out.map(y => y.name)));
@@ -1915,7 +1989,8 @@ if (typeof module !== "undefined") {
     copyMatches, sheet1Changes, changeText, sheet1Problem, cellRef, handlerChecks, handlerNoProblem, handlerOpen, applyHandlerAnswers, handlerKey,
     defaultShortName, cleanShortName, versionText, fileNameFor, parseFileName,
     BALLOT_RULES, STEWARD_DEFINITION, isBallotTab, waitlistTab, ballotTab, notEntered, onWaitlist, ballotClass, mulberry32, newSeed, ballotPlan, ballotRecord, ballotReview, ballotDecisions, groupLabel, moveRows, alsoIn, alsoText, levelOf,
-    PAIR_RE, BREAK_TEXTS, partnerName, isFirstOfPair, drawPair, matchOrder, inStep, linkLine, sandWaterPairs, linkOpts, canSplit, maxParts, partNames, pairNumbers, firstNumber, teamNumbers, addMissingNumbers, rotateTo, breakPlaces, withBreaks, syncRunOrder };
+    PAIR_RE, BREAK_TEXTS, partnerName, isFirstOfPair, drawPair, matchOrder, inStep, linkLine, sandWaterPairs, linkOpts, canSplit, maxParts, partNames, pairNumbers, firstNumber, teamNumbers, addMissingNumbers, rotateTo, breakPlaces, withBreaks, syncRunOrder,
+    LIR_HEADERS, LIR_ITEMS, isTrialColumn, isLIR, isNovelty, itemsFor, itemColumnName, rowValues, drawOrder, missingItems, headersFor };
 }
 
 if (typeof module === "undefined") {
@@ -2078,7 +2153,7 @@ function showStop(title, msgs, opts = {}) {
 let resultIsExample = true, savedOnce = false, jobMode = null, chosenJob = "", chosenKey = "", lastPhase = 0;
 let handed = null, fileNow = null; // handed: { file, from } after a hand-over; fileNow: { name, carried, showDrop }
 // The job panels in step 3 and the names shown for them. syncSteps() works out which step the user is on.
-const JOBS = { handlerStart: "Check the handlers", alignStart: "Align Sand and Water?", update: "Update the trial tabs", ballot: "Ballot a trial", order: "Change a running order", changes: "Make changes" };
+const JOBS = { handlerStart: "Check the handlers", itemStart: "Choose the missing items", alignStart: "Align Sand and Water?", update: "Update the trial tabs", ballot: "Ballot a trial", order: "Change a running order", changes: "Make changes" };
 function syncSteps() {
   const vis = id => !$(id).hidden;
   $("pickerBox").hidden = !vis("picker");
@@ -2093,7 +2168,7 @@ function syncSteps() {
   chosenJob = chosenKey ? JOBS[chosenKey] : "";
   // Step 2: a drop-down that keeps showing the job in hand (a new download has no choice to make)
   $("jobPickBox").hidden = !(jobMode === "resume" && phase >= 2);
-  $("jobPick").value = chosenKey && chosenKey !== "handlerStart" && chosenKey !== "alignStart" ? chosenKey : "";
+  $("jobPick").value = chosenKey && !["handlerStart", "itemStart", "alignStart"].includes(chosenKey) ? chosenKey : "";
   $("jobPick").querySelector('option[value="ballot"]').disabled = $("openBallot").hidden;
   $("jobPickNote").textContent = phase >= 3 ? "To do something else with this file, pick it here." : "";
   $("restartLine").hidden = phase !== 2;
@@ -2141,7 +2216,7 @@ new MutationObserver(() => { if (!syncQueued) { syncQueued = true; requestAnimat
   .observe(document.querySelector(".wrap"), { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 
 // Hide every panel in step 3 before showing the one needed.
-function hideAll() { ["stop", "picker", "update", "ballot", "order", "changes", "handlerStart", "alignStart", "jobs"].forEach(id => $(id).hidden = true); showStatus(""); }
+function hideAll() { ["stop", "picker", "update", "ballot", "order", "changes", "handlerStart", "itemStart", "alignStart", "jobs"].forEach(id => $(id).hidden = true); showStatus(""); }
 function showStatus(msg) { const s = $("status"); s.textContent = msg; s.hidden = !msg; }
 
 /* ---------- Writing the working file ---------- */
@@ -2220,9 +2295,11 @@ function writeTrialRows(ws, rows, headers = TRIAL_HEADERS) {
 // Make an empty trial tab with the standard column widths and a frozen heading row.
 function newTrialTab(wb, name) {
   const ws = wb.addWorksheet(name);
-  ws.columns = [{ width: 10 }, { width: 16 }, { width: 24 }, { width: 15 }, { width: 10 }, { width: 18 }, { width: 28 }, { width: 12 }];
+  const H = headersFor(name);
+  const widths = { "Entry ID": 10, "Handler Number": 16, Handler: 24, Phone: 15, "Dog No": 10, "Dog Pet Name": 18, "Dog Breed": 28, Item: 16, Comments: 12 };
+  ws.columns = H.map(h => ({ width: widths[h] || 14 }));
   ws.views = [{ state: "frozen", ySplit: 1 }];
-  ws.getColumn(TRIAL_HEADERS.indexOf("Comments") + 1).alignment = { horizontal: "center" };
+  ws.getColumn(H.indexOf("Comments") + 1).alignment = { horizontal: "center" };
   return ws;
 }
 /* Saved style of each cell on the given sheet rows. */
@@ -2230,7 +2307,7 @@ function rowStyles(ws) {
   const out = {};
   ws.eachRow((row, n) => {
     if (n === 1) return;
-    out[n] = TRIAL_HEADERS.map((h, k) => { const s = row.getCell(k + 1).style; return s ? JSON.parse(JSON.stringify(s)) : null; });
+    out[n] = LIR_HEADERS.map((h, k) => { const s = row.getCell(k + 1).style; return s ? JSON.parse(JSON.stringify(s)) : null; });
   });
   return out;
 }
@@ -2392,7 +2469,7 @@ function renderHandlerChecks(box, checks, answers, onChange) {
 }
 
 /* ---------- Start: first drop ---------- */
-async function start(wb, sourceWs, rows, baseName, fileLabel, notes = [], handlerAnswers = null, align = null) {
+async function start(wb, sourceWs, rows, baseName, fileLabel, notes = [], handlerAnswers = null, align = null, itemAnswers = null) {
   jobMode = "new";
   const master = buildMaster(rows);
   if (!master.rows.length) return showStop("There are no entries in this file", [{ type: "stop", text: "The headings are there, but there are no entry rows under them.", fix: "Check you downloaded the right trial's entries, then drop that file in." }]);
@@ -2416,6 +2493,53 @@ async function start(wb, sourceWs, rows, baseName, fileLabel, notes = [], handle
     $("handlerStart").scrollIntoView({ block: "start" });
     return;
   }
+  // Lost Item Recovery: every team must have its item before any running order is made (owner, Dec 2026).
+  const missing = missingItems(read.entries);
+  const noColumn = [...new Set(missing.map(m => m.T))].filter(T => read.columns.items[T] == null);
+  if (noColumn.length) return showStop("This download has no item column for Lost Item Recovery", [{ type: "stop",
+    text: `Teams are entered in ${list(noColumn)}, but the download has no ${list(noColumn.map(itemColumnName))} column with the item each handler chose.`,
+    fix: "Download the entries again from the SSANZ website (newer downloads include the item columns), then drop that file in. If it's still missing, contact SSANZ." }]);
+  if (missing.length && !(itemAnswers && missing.every(m => itemsFor(m.T).includes(itemAnswers[m.id + "|" + m.T])))) {
+    const answers = { ...(itemAnswers || {}) };
+    hideAll();
+    $("result").hidden = true;
+    $("itemStartFile").textContent = `${fileLabel}: nothing has been made yet. ${missing.length} ${missing.length === 1 ? "team needs" : "teams need"} an item.`;
+    const ol = $("itemList"); ol.textContent = "";
+    const go = () => {
+      const open = missing.filter(m => !answers[m.id + "|" + m.T]).length;
+      $("itemGo").disabled = open > 0;
+      $("itemGo").title = open ? `Choose ${open} more ${open === 1 ? "item" : "items"} first` : "";
+    };
+    missing.forEach(m => {
+      const li = document.createElement("li"); li.className = "q";
+      const lab = document.createElement("label"); lab.className = "itempick";
+      const sp = document.createElement("span"); sp.textContent = `${who(m.id, m.e.values)}: ${m.T} (${trialFullName(m.T)})`;
+      const sel = document.createElement("select"); sel.className = "tx";
+      sel.append(new Option("Choose the item…", ""));
+      itemsFor(m.T).forEach(x => sel.append(new Option(x, x)));
+      sel.value = answers[m.id + "|" + m.T] || "";
+      sel.addEventListener("change", () => { answers[m.id + "|" + m.T] = sel.value; li.classList.toggle("yes", !!sel.value); go(); });
+      li.classList.toggle("yes", !!sel.value);
+      lab.append(sp, sel); li.append(lab); ol.append(li);
+    });
+    go();
+    $("itemGo").onclick = async () => {
+      if (missing.some(m => !answers[m.id + "|" + m.T])) return;
+      try { await start(wb, sourceWs, rows, baseName, fileLabel, notes, handlerAnswers, align, answers); }
+      catch (err) { showStop("Something went wrong", [splitMsg(err)]); }
+    };
+    $("itemStart").hidden = false;
+    $("itemStart").scrollIntoView({ block: "start" });
+    return;
+  }
+  // The items chosen go onto the entries now (so the running orders are grouped by item) and onto the Master List below.
+  const itemLines = [], itemCells = [];
+  missing.forEach(m => {
+    const v = itemAnswers[m.id + "|" + m.T];
+    m.e.items[m.T] = v;
+    itemCells.push({ row: m.e.row, col: read.columns.items[m.T] + 1, value: v });
+    itemLines.push(`${who(m.id, m.e.values)}: item for ${m.T} set to ${v} on the ${MASTER}.`);
+  });
   // Buried Hides Sand and Water of the same trial both entered: ask whether to align their running orders.
   const pairs = sandWaterPairs(read.entries, read.trials);
   if (pairs.length && align === null) {
@@ -2424,7 +2548,7 @@ async function start(wb, sourceWs, rows, baseName, fileLabel, notes = [], handle
     $("alignStartFile").textContent = `${fileLabel}: nothing has been made yet.`;
     $("alignPairs").textContent = `This trial has ${list(pairs.map(([a, b]) => `${a} and ${b}`))}.`;
     const go = async yes => {
-      try { await start(wb, sourceWs, rows, baseName, fileLabel, notes, handlerAnswers, yes); }
+      try { await start(wb, sourceWs, rows, baseName, fileLabel, notes, handlerAnswers, yes, itemAnswers); }
       catch (err) { showStop("Something went wrong", [splitMsg(err)]); }
     };
     $("alignYes").onclick = () => go(true);
@@ -2442,13 +2566,14 @@ async function start(wb, sourceWs, rows, baseName, fileLabel, notes = [], handle
   for (const w of [...wb.worksheets]) {
     if (w === sourceWs) continue;
     const h = head(w).join("|");
-    const ours = [OUT_HEADERS, TRIAL_HEADERS, V51_HEADERS].some(H => h === H.map(x => x.toLowerCase()).join("|")) || h === ["handler", "dog pet name", "dog breed", "comments"].join("|");
-    if (names.has(w.name.toLowerCase()) || [MASTER, SETTINGS_TAB].map(x => x.toLowerCase()).includes(w.name.toLowerCase()) || (ours && TRIAL_RE.test(w.name))) wb.removeWorksheet(w.id);
+    const ours = [OUT_HEADERS, TRIAL_HEADERS, V51_HEADERS, LIR_HEADERS].some(H => h === H.map(x => x.toLowerCase()).join("|")) || h === ["handler", "dog pet name", "dog breed", "comments"].join("|");
+    if (names.has(w.name.toLowerCase()) || [MASTER, SETTINGS_TAB].map(x => x.toLowerCase()).includes(w.name.toLowerCase()) || (ours && isTrialColumn(w.name))) wb.removeWorksheet(w.id);
   }
   sourceWs.unprotect && sourceWs.unprotect();
   const masterWs = writeMaster(wb, sourceWs, master);
   hEdits.cells.forEach(h => { const cell = masterWs.getCell(h.row, read.columns.handlerNo + 1); cell.value = /^\d+$/.test(h.no) ? Number(h.no) : h.no; cell.fill = LATE_FILL; });
-  tabs.forEach(t => writeTrialRows(newTrialTab(wb, t.name), t.rows));
+  itemCells.forEach(x => { const cell = masterWs.getCell(x.row, x.col); cell.value = x.value; cell.fill = LATE_FILL; });
+  tabs.forEach(t => writeTrialRows(newTrialTab(wb, t.name), t.rows, headersFor(t.name)));
   const linked = tabs.filter(t => t.linkNew && isFirstOfPair(t.name));
   const settings = {
     app: "SSANZ trial tools", schema: 1, trialName: baseName, downloadName: fileLabel, sourceTab: sourceWs.name,
@@ -2466,7 +2591,7 @@ async function start(wb, sourceWs, rows, baseName, fileLabel, notes = [], handle
   renderResult({
     title: "A tab has been made for each trial", label: fileLabel, tabs,
     stats: [read.entries.length, tabs.length, read.entries.filter(e => e.values[5].includes("D")).length, read.entries.filter(e => e.values[5].includes("H")).length],
-    labels: ["dogs marked D", "dogs marked H"], summary: [...notes.map(n => n.text), ...hEdits.lines, ...linked.map(t => linkLine(t.name, partnerName(t.name, tabs.map(x => x.name)))),
+    labels: ["dogs marked D", "dogs marked H"], summary: [...notes.map(n => n.text), ...hEdits.lines, ...itemLines, ...linked.map(t => linkLine(t.name, partnerName(t.name, tabs.map(x => x.name)))),
       ...(pairs.length && align === false ? [`Buried Hides Sand and Water are not aligned: ${list(pairs.map(([a, b]) => `${a} and ${b}`))} each have their own random order, numbered from 1.`] : [])],
   });
   $("actionNote").textContent = `The download has Sheet 1 (locked), the ${MASTER}, ${tabs.length} trial tab${tabs.length === 1 ? "" : "s"} (${tabs.map(t => t.name).join(", ")}) and ${SETTINGS_TAB}.`;
@@ -2478,7 +2603,7 @@ function trialCandidates(wb, settings) {
   return wb.worksheets.filter(w => {
     if (skip.has(w.name.toLowerCase()) || isBallotTab(w.name)) return false;
     const h = head(w);
-    return h.includes("entry id") || (settings.tabs || {})[w.name] || (h.includes("handler") && h.includes("dog pet name") && (TRIAL_RE.test(w.name) || /^[A-Za-z]+[1-9][\s-]/.test(w.name)));
+    return h.includes("entry id") || (settings.tabs || {})[w.name] || (h.includes("handler") && h.includes("dog pet name") && (isTrialColumn(w.name) || /^[A-Za-z]+[1-9][\s-]/.test(w.name)));
   });
 }
 /* opts: { lateChange, restored: number of Sheet 1 cells just put back } */
@@ -2539,6 +2664,11 @@ function renderUpdate() {
   $("result").hidden = true;
   $("resumed").textContent = `Resumed: settings saved ${settings.savedAt || "earlier"}. ${read.entries.filter(e => !e.withdrawn).length} entries on the ${MASTER}${read.entries.some(e => e.withdrawn) ? `, ${read.entries.filter(e => e.withdrawn).length} withdrawn` : ""}.`;
   const msgs = [...(current.notes || []), ...read.problems, ...tabs.flatMap(t => t.problems), ...current.check.problems];
+  // Lost Item Recovery teams with no item: the trial tabs aren't updated until every one has an item (owner, Dec 2026).
+  const miss = missingItems(read.entries);
+  current.missingItems = miss.length;
+  if (miss.length) msgs.push({ type: "stop", text: `${miss.length === 1 ? "This Lost Item Recovery team has" : "These Lost Item Recovery teams have"} no item chosen: ${miss.map(m => `${who(m.id, m.e.values)} in ${m.T}`).join("; ")}. The item can't be given on the day, so the trial tabs can't be updated yet.`,
+    fix: "Choose Make changes in step 2, find each team and choose its item beside the Lost Item Recovery trial, then save." });
   const plan = planUpdate(read.entries, tabs, read.trials, {}, randomInt, linkOpts(current.settings));
   plan.tabs.filter(t => t.mode === "new").forEach(t => msgs.push({ type: "info", text: `A new tab, ${t.name}, will be made for ${t.rows.length} ${t.rows.length === 1 ? "entry" : "entries"} in a trial that had no tab yet.`, fix: "Nothing to do. It will be in random order." }));
   $("updateMsgs").textContent = "";
@@ -2613,7 +2743,7 @@ function renderQuestions() {
 function canAutoUpdate() {
   const { read, tabs, check } = current;
   const stops = [...read.problems, ...tabs.flatMap(tb => tb.problems), ...check.problems].some(m => m.type === "stop");
-  return !stops && !check.questions.length && !(current.handlers || []).length && waitProblems().length === 0;
+  return !stops && !current.missingItems && !check.questions.length && !(current.handlers || []).length && waitProblems().length === 0;
 }
 // Enable the Update button only when every question has an acceptable answer.
 function refreshUpdateButton() {
@@ -2622,8 +2752,9 @@ function refreshUpdateButton() {
   const open = questions.filter(q => !answers[q.key]).length;
   const wait = current.settings ? waitProblems().length : 0;
   const hOpen = current.handlers ? handlerOpen(current.handlers, current.handlerAnswers) : 0;
-  $("doUpdate").disabled = stop || open > 0 || wait > 0 || hOpen > 0;
-  $("doUpdate").title = stop ? "Check the file first (see above)" : hOpen ? `Answer the ${hOpen} handler ${hOpen === 1 ? "question" : "questions"} above first` : open ? `Answer the ${open} ${open === 1 ? "question" : "questions"} above first` : wait ? "Sort out the waitlist messages above first" : "";
+  const noItem = current.missingItems || 0;
+  $("doUpdate").disabled = stop || open > 0 || wait > 0 || hOpen > 0 || noItem > 0;
+  $("doUpdate").title = noItem ? "Choose the missing Lost Item Recovery items first (Make changes)" : stop ? "Check the file first (see above)" : hOpen ? `Answer the ${hOpen} handler ${hOpen === 1 ? "question" : "questions"} above first` : open ? `Answer the ${open} ${open === 1 ? "question" : "questions"} above first` : wait ? "Sort out the waitlist messages above first" : "";
 }
 // One row per trial tab: keep its current running order, or give it a new random order when updating.
 function renderChoices() {
@@ -2659,6 +2790,10 @@ $("doUpdate").addEventListener("click", async () => {
 /* Update trial tabs, or (draw = { trial, plan, seed, by }) draw a ballot and update. */
 async function saveUpdate(draw) {
   const { wb, settings, read, tabs, masterWs } = current;
+  const miss = missingItems(read.entries);
+  if (miss.length) return showStop("Choose the missing Lost Item Recovery items first", [{ type: "stop",
+    text: `No item chosen for ${miss.map(m => `${who(m.id, m.e.values)} in ${m.T}`).join("; ")}. The item can't be given on the day, so running orders can't be made yet.`,
+    fix: "Choose Make changes in step 2, find each team and choose its item beside the Lost Item Recovery trial, then save." }]);
   try {
     // Changes confirmed on the trial tabs go onto the Master List first, highlighted.
     const edits = draw ? { cells: [], late: [], lines: [] } : applyAnswers(read.entries, tabs, current.check.questions, current.answers);
@@ -2678,7 +2813,7 @@ async function saveUpdate(draw) {
       const existing = wb.getWorksheet(t.name);
       const styles = existing ? rowStyles(existing) : {};
       const ws = existing || newTrialTab(wb, t.name);
-      writeTrialRows(ws, t.rows.map(r => ({ ...r, style: r.keepFrom ? styles[r.keepFrom] : null })), existing && !t.hasPhone ? V51_HEADERS : TRIAL_HEADERS);
+      writeTrialRows(ws, t.rows.map(r => ({ ...r, style: r.keepFrom ? styles[r.keepFrom] : null })), existing && !t.hasPhone ? V51_HEADERS : headersFor(t.trial));
       const changed = t.mode !== "keep" || t.removed.length || t.added.length || t.changed;
       const prev = (settings.tabs || {})[t.name] || {};
       settings.tabs[t.name] = { ...prev, trial: t.trial, madeBy: prev.madeBy || (t.mode === "new" ? TOOL.name : "user copy"), changed: changed ? now : prev.changed || now };
@@ -3037,12 +3172,12 @@ async function writeBallotTabs(wb) {
    whole (every cell, its formatting and notes), so nothing can be split up or overwritten. */
 function orderRows(ws) {
   const rows = sheetRows(ws), h = (rows[0] || []).map(lower), at = k => h.indexOf(k);
-  const c = { id: at("entry id"), handlerNo: at("handler number"), handler: at("handler"), pet: at("dog pet name"), dogNo: at("dog no"), comments: at("comments") };
+  const c = { id: at("entry id"), handlerNo: at("handler number"), handler: at("handler"), pet: at("dog pet name"), dogNo: at("dog no"), comments: at("comments"), item: at("item") };
   const out = [];
   rows.forEach((r, i) => {
     if (i === 0 || !r || r.every(isBlank)) return;
     const v = k => c[k] < 0 ? "" : norm(r[c[k]]);
-    out.push({ key: i + 1, id: v("id").toUpperCase(), handlerNo: v("handlerNo"), handler: v("handler"), dog: v("pet"), dogNo: v("dogNo"), flag: reactivity(v("comments")) });
+    out.push({ key: i + 1, id: v("id").toUpperCase(), handlerNo: v("handlerNo"), handler: v("handler"), dog: v("pet"), dogNo: v("dogNo"), flag: reactivity(v("comments")), item: v("item") });
   });
   return out;
 }
@@ -3183,7 +3318,9 @@ function renderOrder(flash = new Set()) {
       tr.className = (picked ? "picked" : "") + (flash.has(k) ? " flash" : "");
       cb.setAttribute("aria-label", `Tick place ${i + 1}: ${who(r.id, ["", r.handler, "", r.dog])}`);
       const cells = [[String(i + 1), "place"], [String(nums[i]), "no"], [r.handler, ""], [r.dog, ""], [r.flag, r.flag ? "flag" : ""]];
-      tr.append(tick, ...cells.map(([v, cls]) => { const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; return td; }), alsoCell(also[i] || []));
+      const tds = cells.map(([v, cls]) => { const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; return td; });
+      if (r.item) { const sm = document.createElement("small"); sm.className = "item"; sm.textContent = ` · ${r.item}`; tds[3].append(sm); }   // LIR: the item, after the dog
+      tr.append(tick, ...tds, alsoCell(also[i] || []));
     }
     // Like picking files: a click picks just this row (or unpicks it if it was the only one picked);
     // Shift+click picks every row between this and the last one picked; Ctrl / Cmd + click adds or removes one.
@@ -3202,6 +3339,7 @@ function renderOrder(flash = new Set()) {
   renderSplit();
   ["oTop", "oUp", "oDown", "oBottom", "oPlaceGo", "oClear"].forEach(id => { $(id).disabled = !o.picked.size; });
   ["oStartGo", "oReverse", "oRenumber", "oBrkAdd"].forEach(id => { $(id).disabled = !teams; });
+  $("oGroupItem").hidden = !isLIR(o.trial || current.orderTab); $("oGroupItem").disabled = !teams;
   $("oRenumber").disabled = $("oFirst").disabled = !teams || !!o.ts.partOf;   // a part's numbers are its trial's
   $("oUndo").disabled = !o.undo.length;
   $("oReset").disabled = !orderChanged(o);
@@ -3347,6 +3485,17 @@ $("oReverse").addEventListener("click", () => {
   setTeams(o, teamKeys(o).reverse());
   afterChange("The order is reversed. Teams keep their numbers. Break lines stay after the same number of teams.");
 });
+// Lost Item Recovery: teams with the same item together, items in the regulations' order; order within each item kept.
+$("oGroupItem").addEventListener("click", () => {
+  const o = current.orders[current.orderTab], items = itemsFor(o.trial || current.orderTab);
+  const rank = k => { const it = lower(o.rows.get(k).item), n = items.findIndex(x => lower(x) === it); return n < 0 ? items.length : n; };
+  const keys = teamKeys(o), sorted = keys.map((k, i) => ({ k, i })).sort((a, b) => rank(a.k) - rank(b.k) || a.i - b.i).map(x => x.k);
+  if (sorted.every((k, i) => k === keys[i])) return renderOrderSel("The teams are already grouped by item.");
+  pushUndo(o);
+  freezeNums(o);
+  setTeams(o, sorted);
+  afterChange("Teams are grouped by item, in the order of the regulations. Teams keep their numbers and their order within each item.");
+});
 $("oRenumber").addEventListener("click", () => {
   const T = current.orderTab, o = current.orders[T], first = Math.max(1, Math.floor(Number($("oFirst").value)) || 1);
   const P = o.ts.link && current.orders[o.ts.link] ? o.ts.link : "";
@@ -3437,7 +3586,7 @@ $("oSplit").addEventListener("click", async () => {
     const mainTs = ro.tabs[T] = { ...(ro.tabs[T] || {}), nums: { ...((ro.tabs[T] || {}).nums || {}), ...Object.fromEntries(ids.map((id, i) => [id, nums[i]])) } };
     settings.tabs = settings.tabs || {};
     names.forEach(name => {
-      writeTrialRows(newTrialTab(wb, name), ids.map(id => ({ id, values: byId.get(id).values, isNew: false })), t.hasPhone === false ? V51_HEADERS : TRIAL_HEADERS);
+      writeTrialRows(newTrialTab(wb, name), ids.map(id => ({ id, values: rowValues(byId.get(id), o.trial), isNew: false })), t.hasPhone === false ? V51_HEADERS : headersFor(o.trial));
       settings.tabs[name] = { trial: o.trial, madeBy: TOOL.name, part: T, changed: stamp() };
       ro.tabs[name] = { nums: { ...mainTs.nums }, partOf: T, ...(mainTs.first ? { first: mainTs.first } : {}) };
     });
@@ -3628,7 +3777,9 @@ function changeWords(header, c, before, after) {
   });
   header.forEach((h, k) => {
     if (k === c.id || k === c.status || trial.has(k) || was(k) === now(k)) return;
-    if (k === c.comments && reactivity(before[k]) !== reactivity(after[k])) bits.push(`reactivity ${reactivity(before[k]) || "none"} → ${reactivity(after[k]) || "none"}`);
+    const itemOf = Object.entries(c.items || {}).find(([, i]) => i === k);
+    if (itemOf) bits.push(`${itemOf[0]} item ${was(k) ? `“${was(k)}”` : "blank"} → ${now(k) ? `“${now(k)}”` : "blank"}`);
+    else if (k === c.comments && reactivity(before[k]) !== reactivity(after[k])) bits.push(`reactivity ${reactivity(before[k]) || "none"} → ${reactivity(after[k]) || "none"}`);
     else bits.push(`${norm(h)} ${was(k) ? `“${was(k)}”` : "blank"} → ${now(k) ? `“${now(k)}”` : "blank"}`);
   });
   return bits;
@@ -3649,6 +3800,11 @@ function changeProblems(c, row, before, conf = {}) {
   if (isBlank(row[c.pet])) out.push("Type the dog's pet name.");
   if (late && c.dogNo >= 0 && isBlank(row[c.dogNo])) out.push("Type the Dog No.");
   if (late && !c.trials.some(t => !isBlank(row[t.i]))) out.push("Tick at least one trial.");
+  // Lost Item Recovery: every trial the team is in needs its item (it can't be given on the day).
+  c.trials.forEach(t => {
+    if (!isLIR(t.name) || isBlank(row[t.i]) || notEntered(row[t.i]) || c.items[t.name] == null) return;
+    if (isBlank(row[c.items[t.name]])) out.push(`Choose the item for ${t.name}.`);
+  });
   if (!late) numberChecks(c, before, row).forEach(k => {
     if (conf[k]) return;
     out.push(k === "handler" ? "The handler's name has changed: type the new handler's SSANZ Handler Number, or tick that it's the same person."
@@ -3853,6 +4009,23 @@ function renderChgForm() {
     if (wait) lab.append(el("small", "", `on the waitlist (${orig}): untick to take them off it`));
     if (declined) lab.append(el("small", "", "declined a place"));
     tr.append(lab);
+    // Lost Item Recovery: the item for this trial, from the level's list (shown while the trial is ticked).
+    const ik = c.items[t.name];
+    if (isLIR(t.name) && ik != null) {
+      const il = el("label", "itempick"), sel = document.createElement("select"), origItem = norm(before[ik]);
+      sel.className = "tx"; sel.id = `chg-item-${t.name}`;
+      sel.append(new Option("Choose the item…", ""));
+      const opts = itemsFor(t.name);
+      opts.forEach(x => sel.append(new Option(x, x)));
+      if (norm(row[ik]) && !opts.includes(norm(row[ik]))) sel.append(new Option(norm(row[ik]), norm(row[ik])));   // an older spelling: kept
+      sel.value = norm(row[ik]);
+      const show = () => { il.hidden = !cb.checked; il.classList.toggle("changed", !isLate && norm(row[ik]) !== origItem); };
+      sel.addEventListener("change", () => { row[ik] = sel.value; show(); commit(); });
+      cb.addEventListener("change", show);
+      il.append(el("span", "", `Item for ${t.name}`), sel);
+      show();
+      tr.append(il);
+    }
   });
   box.append(el("h4", "", "Trials"), tr);
   if (!isLate) box.append(el("p", "note", "Untick a trial to scratch the dog from it. Tick another to enter it there too, or untick one and tick another to move it (for example to another level). Only the trials at this event are shown."));
@@ -3867,7 +4040,7 @@ function renderChgForm() {
     box.append(lab, el("p", "note", "The row stays on the Master List, greyed out and struck through, and the dog comes off every trial tab. Untick to put an entry back."));
   }
   // Every other column.
-  const skip = new Set([c.id, c.status, ...c.trials.map(t => t.i), ...main.map(([k]) => k), c.comments]);
+  const skip = new Set([c.id, c.status, ...c.trials.map(t => t.i), ...main.map(([k]) => k), c.comments, ...Object.values(c.items)]);
   const rest = header.map((h, k) => [k, norm(h)]).filter(([k, h]) => h && !skip.has(k));
   const more = el("details");
   more.append(el("summary", "", `More details (${rest.length + (c.comments >= 0 ? 1 : 0)} more columns, including Comments)`));
@@ -3902,6 +4075,8 @@ function renderChgForm() {
 }
 /* "NWAdv1" → "Nosework Advanced – Trial 1"; "BHNovS2" → "Buried Hides Novice Sand – Trial 2". Blank if unknown. */
 function trialFullName(code) {
+  const n = /^Sp([1-9])-([1-9])$/i.exec(norm(code));
+  if (n) return `Novelty event ${n[1]} – Trial ${n[2]}`;
   const m = /^(NW|BH|LIR)(Nov|Int|Adv|Exc|Pre)([SW]?)([1-9])$/i.exec(norm(code));
   if (!m) return "";
   const sport = { NW: "Nosework", BH: "Buried Hides", LIR: "Lost Item Recovery" }[m[1].toUpperCase()];
@@ -4040,11 +4215,13 @@ function showTab(i) {
   const t = previewTabs[i];
   if (!t) return;
   const also = alsoIn(previewTabs.map(x => ({ name: x.name, trial: x.trial, rows: x.rows.map(r => ({ handlerNo: r.values[0], handler: r.values[1] })) }))).get(t.name) || [];
+  const H = isLIR(t.trial || t.name) ? LIR_HEADERS : TRIAL_HEADERS;   // Lost Item Recovery tabs show the Item column
+  $("itemHead").hidden = H !== LIR_HEADERS;
   t.rows.forEach((r, n) => {
     const tr = document.createElement("tr");
     if (r.isNew) tr.className = "late";
     else if (r.moved) tr.className = "moved";
-    trialCells(r.id, r.values).forEach((v, k) => { const td = document.createElement("td"); td.textContent = v; if (TRIAL_HEADERS[k] === "Comments" && v) td.className = "flag"; if (k === 0) td.className = "id"; tr.appendChild(td); if (TRIAL_HEADERS[k] === "Handler") tr.appendChild(alsoCell(also[n] || [])); });
+    trialCells(r.id, r.values, H).forEach((v, k) => { const td = document.createElement("td"); td.textContent = v; if (H[k] === "Comments" && v) td.className = "flag"; if (k === 0) td.className = "id"; tr.appendChild(td); if (H[k] === "Handler") tr.appendChild(alsoCell(also[n] || [])); });
     tb.appendChild(tr);
   });
 }
@@ -4169,7 +4346,7 @@ async function handleFile(file) {
     if (!matches.length) return showStop("This doesn't look like an entries download", [{ type: "stop", text: "Couldn't find a tab with Handler, Dog Pet Name and trial columns (like NWAdv1) in its first row.", fix: "Check this is the trial entries download from the website, or your trial spreadsheet from this tool." }]);
     const pick = matches.length === 1 ? matches[0] : await chooseTab(matches);
     if (run !== busy) return;
-    const old = wb.worksheets.some(w => w !== pick.ws && TRIAL_RE.test(w.name) && head(w).includes("handler"));
+    const old = wb.worksheets.some(w => w !== pick.ws && isTrialColumn(w.name) && head(w).includes("handler"));
     await start(wb, pick.ws, pick.rows, baseName, file.name + (matches.length > 1 ? ` · tab “${pick.ws.name}”` : ""),
       old ? [{ text: "This file already had trial tabs from an older version of this tool. They've been replaced with new random ones." }] : []);
   } catch (err) {
